@@ -16,6 +16,10 @@ const slides = [
     title: 'Track your spending and diet.',
     image: '/illustrations/refund-bro.svg',
   },
+  {
+    title: "Know today's market prices.",
+    image: '/illustrations/Marketplace-pana.svg',
+  },
 ]
 
 export function AuthSlides() {
