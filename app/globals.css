@@ -144,7 +144,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   letter-spacing: -0.5px;
   text-decoration: none;
 }
-.brand-mark { width: 34px; height: 34px; flex: 0 0 auto; }
+.brand-mark { width: 40px; height: 40px; flex: 0 0 auto; }
 .brand-wordmark { display: flex; flex-direction: column; align-items: flex-start; }
 .brand-name { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.7px; line-height: 0.88; }
 .brand-name-accent { color: #5E8C61; }
@@ -754,7 +754,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 @media (max-width: 359px) {
   .app-header { padding-right: 14px; padding-left: 14px; }
   .brand { gap: 6px; min-width: 0; }
-  .brand-mark { width: 30px; height: 30px; }
+  .brand-mark { width: 34px; height: 34px; }
   .brand-wordmark { flex: 0 1 94px; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 2px; row-gap: 2px; min-width: 0; }
   .brand-name { font-size: 16px; letter-spacing: -0.45px; line-height: 1; }
   .brand-tagline { display: none; }
@@ -1350,8 +1350,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-screen-status { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 999px; background: #F0F4E9; color: #526B5C; font-size: 9px; font-weight: 700; letter-spacing: .03em; }
 .auth-screen-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #5E8C61; }
 .auth-screen-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.auth-brand-wrap { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 12px; background: #F0F4E9; }
-.auth-brand-mark { display: block; width: 29px; height: 29px; }
+.auth-brand-wrap { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; background: #F0F4E9; }
+.auth-brand-mark { display: block; width: 34px; height: 34px; }
 .auth-screen-wordmark { color: #1D4533; font-size: 18px; font-weight: 750; letter-spacing: -.55px; }
 .auth-screen-wordmark span { color: #5E8C61; }
 .auth-screen-intro { margin-bottom: 8px; }
@@ -1629,7 +1629,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
     backdrop-filter: none;
   }
   .sidebar-brand { display: inline-flex; margin: 0 10px 40px; font-size: 20px; }
-  .sidebar-brand .brand-mark { width: 36px; height: 36px; }
+  .sidebar-brand .brand-mark { width: 40px; height: 40px; }
   .sidebar-section-label {
     display: block;
     margin: 0 12px 8px;
