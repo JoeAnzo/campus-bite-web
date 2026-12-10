@@ -7,8 +7,8 @@ type BrandMarkProps = {
 export function BrandMark({ className = 'brand-mark' }: BrandMarkProps) {
   return (
     <Image
-      src="/campus-bite-logo.svg"
-      alt=""
+      src="/campus-bite-logo.jpeg"
+      alt="campus bite logo"
       width={736}
       height={736}
       className={className}
