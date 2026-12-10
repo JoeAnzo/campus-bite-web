@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
+import axios from 'axios'
 import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from 'lucide-react'
+import { apiClient } from '@/lib/api-client'
 import { AuthScreenFrame } from './auth-screen-frame'
 
 export function SignInScreen() {
@@ -19,21 +21,21 @@ export function SignInScreen() {
     setIsSubmitting(true)
     setErrorMessage(null)
 
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    try {
+      await apiClient.post('/auth/login', {
         username: String(formData.get('email')),
         password: String(formData.get('password')),
-      }),
-    })
-
-    setIsSubmitting(false)
-    if (!response.ok) {
-      setErrorMessage('Email or password is incorrect.')
-      return
+      })
+      router.replace('/')
+    } catch (error) {
+      if (axios.isAxiosError(error) && !error.response) {
+        setErrorMessage('Could not reach the server. Please try again.')
+      } else {
+        setErrorMessage('Email or password is incorrect.')
+      }
+    } finally {
+      setIsSubmitting(false)
     }
-    router.replace('/')
   }
 
   return (
@@ -62,6 +64,10 @@ export function SignInScreen() {
               {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
+
+          <button className="auth-screen-switch auth-screen-forgot" type="button" disabled>
+            Forgot password?
+          </button>
         </div>
 
         {errorMessage ? (

@@ -660,15 +660,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
-  background: #F78E1E;
-  color: #FFFFFF;
+  background: #D39F2E;
+  color: #173A2D;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 6px 16px rgb(247 142 30 / 16%);
+  box-shadow: 0 6px 16px rgb(211 159 46 / 22%);
   cursor: pointer;
   transition: transform 150ms ease, background 150ms ease;
 }
-.market-add-button:hover { transform: translateY(-2px); background: #F78E1E; }
+.market-add-button:hover { transform: translateY(-2px); background: #D8A93A; }
 .market-section-hint { margin: -2px 1px 13px; color: #526B5C; font-size: 11px; line-height: 1.45; }
 .pantry-list {
   display: grid;
@@ -748,8 +748,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .market-field input:focus, .market-field select:focus { border-color: #5E8C61; box-shadow: 0 0 0 3px rgb(94 140 97 / 12%); }
 .market-field input::placeholder { color: #526B5C; }
 .market-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.food-modal-submit { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; gap: 7px; margin-top: 3px; border: 0; border-radius: 12px; background: #F78E1E; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; }
-.food-modal-submit:hover { background: #F78E1E; }
+.food-modal-submit { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; gap: 7px; margin-top: 3px; border: 0; border-radius: 12px; background: #D39F2E; color: #173A2D; font-size: 13px; font-weight: 600; cursor: pointer; }
+.food-modal-submit:hover { background: #D8A93A; }
 
 @media (max-width: 359px) {
   .app-header { padding-right: 14px; padding-left: 14px; }
@@ -1158,13 +1158,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   padding: 3px 9px;
   border: 0;
   border-radius: 999px;
-  background: #F78E1E;
-  color: #FFFFFF;
+  background: #D39F2E;
+  color: #173A2D;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
-.profile-tag-add:hover { background: #F78E1E; }
+.profile-tag-add:hover { background: #D8A93A; }
 .profile-tag-add-form { display: flex; min-width: 0; flex: 1 0 100%; align-items: center; gap: 5px; margin-top: 2px; }
 .profile-tag-add-form input {
   width: 0;
@@ -1194,8 +1194,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   font-weight: 600;
   cursor: pointer;
 }
-.profile-tag-submit { padding: 0 10px; border: 0; background: #F78E1E; color: #FFFFFF; }
-.profile-tag-submit:hover { background: #F78E1E; }
+.profile-tag-submit { padding: 0 10px; border: 0; background: #D39F2E; color: #173A2D; }
+.profile-tag-submit:hover { background: #D8A93A; }
 .profile-tag-cancel { width: 30px; padding: 0; }
 .profile-auth-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 5px; }
 .profile-sign-in-link {
@@ -1394,6 +1394,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-slides-dot.is-active span { width: 15px; background: #5E8C61; }
 .auth-slides-dot:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 1px; }
 .auth-screen-switch { margin: 0; padding: 6px; border: 0; border-radius: 10px; background: transparent; color: #526B5C; font-size: 11px; cursor: pointer; }
+.auth-screen-forgot { align-self: flex-end; cursor: not-allowed; }
+.auth-screen-forgot:hover { background: transparent; }
 .auth-screen-switch strong { color: #5E8C61; font-weight: 750; }
 .auth-screen-switch:hover { background: #F0F4E9; }
 .auth-screen-switch:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 2px; }
