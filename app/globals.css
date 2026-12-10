@@ -1401,6 +1401,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-screen-switch:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 2px; }
 .auth-screen-card { display: flex; width: 100%; flex-direction: column; gap: 8px; text-align: left; }
 .auth-screen-fields { display: flex; flex-direction: column; gap: 8px; }
+.auth-field-error { margin: -4px 4px 0; color: #B42318; font-size: 11px; line-height: 1.35; }
+.auth-form-root-error { margin: 0 2px; color: #B42318; font-size: 12px; line-height: 1.4; }
 .auth-screen-field {
   display: flex;
   min-height: 48px;
@@ -1450,7 +1452,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-screen-divider { display: flex; align-items: center; gap: 10px; color: #526B5C; font-size: 9px; }
 .auth-screen-divider::before, .auth-screen-divider::after { height: 1px; flex: 1; background: #E6DFC5; content: ''; }
 .auth-screen-google { border: 1px solid #E6DFC5; background: #fff; color: #1D4533; box-shadow: 0 4px 12px rgb(38 61 42 / 4%); }
-.auth-google-mark { display: block; flex: 0 0 auto; }
+.auth-google-mark { display: block; width: 18px; height: 18px; flex: 0 0 auto; }
 .auth-screen-note { display: flex; align-items: flex-start; gap: 7px; margin: 7px 2px 0; padding: 8px 9px; border-radius: 12px; background: #F0F4E9; color: #526B5C; font-size: 9px; line-height: 1.4; }
 .auth-screen-note svg { flex: 0 0 auto; margin-top: 1px; color: #526B5C; }
 

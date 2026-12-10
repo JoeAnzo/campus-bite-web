@@ -10,6 +10,7 @@ import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, User } from '
 import { apiClient } from '@/lib/api-client'
 import { signupSchema, type SignupValues } from '@/schemas/auth.schema'
 import { AuthScreenFrame } from './auth-screen-frame'
+import { GoogleAuthOption } from './google-auth-option'
 
 export function SignUpScreen() {
   const router = useRouter()
@@ -45,11 +46,13 @@ export function SignUpScreen() {
           | null
 
         if (data?.field === 'email' || data?.field === 'username' || data?.field === 'password1' || data?.field === 'password2') {
-          const field = data.field === 'password1' || data.field === 'password2'
+          const field = data.field === 'password1'
             ? 'password'
-            : data.field
+            : data.field === 'password2'
+              ? 'confirmPassword'
+              : data.field
 
-          form.setError(field as 'email' | 'username' | 'password', {
+          form.setError(field, {
             message: data.message ?? 'Please check this field.',
           })
           return
@@ -72,22 +75,30 @@ export function SignUpScreen() {
       title="Create your account"
       subtitle="Save your meal plans, budget, and spending in one place."
     >
-      <form className="auth-screen-card" aria-label="Create account" onSubmit={form.handleSubmit(handleSubmit)}>
+      <form className="auth-screen-card" aria-label="Create account" noValidate onSubmit={form.handleSubmit(handleSubmit)}>
+        <GoogleAuthOption />
+
         <div className="auth-screen-fields">
           <label className="auth-screen-field" htmlFor="sign-up-username">
             <span className="auth-screen-field-icon" aria-hidden="true"><User size={17} /></span>
             <span className="sr-only">Username</span>
-            <input id="sign-up-username" type="text" placeholder="Username" autoComplete="username" {...form.register('username')} />
+            <input id="sign-up-username" type="text" placeholder="Username" autoComplete="username" aria-invalid={Boolean(form.formState.errors.username)} aria-describedby={form.formState.errors.username ? 'sign-up-username-error' : undefined} {...form.register('username')} />
           </label>
+          {form.formState.errors.username ? (
+            <p id="sign-up-username-error" className="auth-field-error" role="alert">{form.formState.errors.username.message}</p>
+          ) : null}
           <label className="auth-screen-field" htmlFor="sign-up-email">
             <span className="auth-screen-field-icon" aria-hidden="true"><Mail size={17} /></span>
             <span className="sr-only">Email address</span>
-            <input id="sign-up-email" type="email" placeholder="Email address" autoComplete="email" {...form.register('email')} />
+            <input id="sign-up-email" type="email" placeholder="Email address" autoComplete="email" aria-invalid={Boolean(form.formState.errors.email)} aria-describedby={form.formState.errors.email ? 'sign-up-email-error' : undefined} {...form.register('email')} />
           </label>
+          {form.formState.errors.email ? (
+            <p id="sign-up-email-error" className="auth-field-error" role="alert">{form.formState.errors.email.message}</p>
+          ) : null}
           <div className="auth-screen-field">
             <span className="auth-screen-field-icon" aria-hidden="true"><LockKeyhole size={17} /></span>
             <label className="sr-only" htmlFor="sign-up-password">Password</label>
-            <input id="sign-up-password" type={isPasswordVisible ? 'text' : 'password'} placeholder="Password (8+ characters)" autoComplete="new-password" {...form.register('password')} />
+            <input id="sign-up-password" type={isPasswordVisible ? 'text' : 'password'} placeholder="Password (8+ characters)" autoComplete="new-password" aria-invalid={Boolean(form.formState.errors.password)} aria-describedby={form.formState.errors.password ? 'sign-up-password-error' : undefined} {...form.register('password')} />
             <button
               className="auth-screen-password-toggle"
               type="button"
@@ -98,10 +109,13 @@ export function SignUpScreen() {
               {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
+          {form.formState.errors.password ? (
+            <p id="sign-up-password-error" className="auth-field-error" role="alert">{form.formState.errors.password.message}</p>
+          ) : null}
           <div className="auth-screen-field">
             <span className="auth-screen-field-icon" aria-hidden="true"><LockKeyhole size={17} /></span>
             <label className="sr-only" htmlFor="sign-up-confirm-password">Confirm password</label>
-            <input id="sign-up-confirm-password" type={isConfirmPasswordVisible ? 'text' : 'password'} placeholder="Confirm password" autoComplete="new-password" {...form.register('confirmPassword')} />
+            <input id="sign-up-confirm-password" type={isConfirmPasswordVisible ? 'text' : 'password'} placeholder="Confirm password" autoComplete="new-password" aria-invalid={Boolean(form.formState.errors.confirmPassword)} aria-describedby={form.formState.errors.confirmPassword ? 'sign-up-confirm-password-error' : undefined} {...form.register('confirmPassword')} />
             <button
               className="auth-screen-password-toggle"
               type="button"
@@ -112,25 +126,14 @@ export function SignUpScreen() {
               {isConfirmPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
+          {form.formState.errors.confirmPassword ? (
+            <p id="sign-up-confirm-password-error" className="auth-field-error" role="alert">{form.formState.errors.confirmPassword.message}</p>
+          ) : null}
         </div>
 
-        <div className="auth-form-errors" aria-live="polite">
-          {form.formState.errors.username ? (
-            <p role="alert" className="text-sm text-destructive">{form.formState.errors.username.message}</p>
-          ) : null}
-          {form.formState.errors.email ? (
-            <p role="alert" className="text-sm text-destructive">{form.formState.errors.email.message}</p>
-          ) : null}
-          {form.formState.errors.password ? (
-            <p role="alert" className="text-sm text-destructive">{form.formState.errors.password.message}</p>
-          ) : null}
-          {form.formState.errors.confirmPassword ? (
-            <p role="alert" className="text-sm text-destructive">{form.formState.errors.confirmPassword.message}</p>
-          ) : null}
-          {form.formState.errors.root ? (
-            <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>
-          ) : null}
-        </div>
+        {form.formState.errors.root ? (
+          <p className="auth-form-root-error" role="alert">{form.formState.errors.root.message}</p>
+        ) : null}
 
         <button className="auth-screen-primary" type="submit" disabled={form.formState.isSubmitting}>
           <span>Create account</span>

@@ -2,39 +2,42 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
 import axios from 'axios'
 import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
+import { loginSchema, type LoginValues } from '@/schemas/auth.schema'
 import { AuthScreenFrame } from './auth-screen-frame'
+import { GoogleAuthOption } from './google-auth-option'
 
 export function SignInScreen() {
-
   const router = useRouter()
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const form = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  })
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    setIsSubmitting(true)
-    setErrorMessage(null)
+  async function handleSubmit(values: LoginValues) {
+    form.clearErrors('root')
 
     try {
       await apiClient.post('/auth/login', {
-        username: String(formData.get('email')),
-        password: String(formData.get('password')),
+        username: values.email,
+        password: values.password,
       })
       router.replace('/')
     } catch (error) {
       if (axios.isAxiosError(error) && !error.response) {
-        setErrorMessage('Could not reach the server. Please try again.')
+        form.setError('root', { message: 'Could not reach the server. Please try again.' })
       } else {
-        setErrorMessage('Email or password is incorrect.')
+        form.setError('root', { message: 'Email or password is incorrect.' })
       }
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -43,17 +46,38 @@ export function SignInScreen() {
       title="Welcome back"
       subtitle="Sign in to pick up where your meal plan left off."
     >
-      <form className="auth-screen-card" aria-label="Sign in" onSubmit={handleSubmit}>
+      <form className="auth-screen-card" aria-label="Sign in" noValidate onSubmit={form.handleSubmit(handleSubmit)}>
+        <GoogleAuthOption />
+
         <div className="auth-screen-fields">
           <label className="auth-screen-field" htmlFor="sign-in-email">
             <span className="auth-screen-field-icon" aria-hidden="true"><Mail size={17} /></span>
             <span className="sr-only">Email address</span>
-            <input id="sign-in-email" name="email" type="email" placeholder="Email address" autoComplete="email" required />
+            <input
+              id="sign-in-email"
+              type="email"
+              placeholder="Email address"
+              autoComplete="email"
+              aria-invalid={Boolean(form.formState.errors.email)}
+              aria-describedby={form.formState.errors.email ? 'sign-in-email-error' : undefined}
+              {...form.register('email')}
+            />
           </label>
+          {form.formState.errors.email ? (
+            <p id="sign-in-email-error" className="auth-field-error" role="alert">{form.formState.errors.email.message}</p>
+          ) : null}
           <div className="auth-screen-field">
             <span className="auth-screen-field-icon" aria-hidden="true"><LockKeyhole size={17} /></span>
             <label className="sr-only" htmlFor="sign-in-password">Password</label>
-            <input id="sign-in-password" name="password" type={isPasswordVisible ? 'text' : 'password'} placeholder="Password" autoComplete="current-password" required />
+            <input
+              id="sign-in-password"
+              type={isPasswordVisible ? 'text' : 'password'}
+              placeholder="Password"
+              autoComplete="current-password"
+              aria-invalid={Boolean(form.formState.errors.password)}
+              aria-describedby={form.formState.errors.password ? 'sign-in-password-error' : undefined}
+              {...form.register('password')}
+            />
             <button
               className="auth-screen-password-toggle"
               type="button"
@@ -64,19 +88,22 @@ export function SignInScreen() {
               {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
+          {form.formState.errors.password ? (
+            <p id="sign-in-password-error" className="auth-field-error" role="alert">{form.formState.errors.password.message}</p>
+          ) : null}
 
           <button className="auth-screen-switch auth-screen-forgot" type="button" disabled>
             Forgot password?
           </button>
         </div>
 
-        {errorMessage ? (
-          <p role="alert" className="text-sm text-destructive">{errorMessage}</p>
+        {form.formState.errors.root ? (
+          <p className="auth-form-root-error" role="alert">{form.formState.errors.root.message}</p>
         ) : null}
 
-        <button className="auth-screen-primary" type="submit" disabled={isSubmitting}>
+        <button className="auth-screen-primary" type="submit" disabled={form.formState.isSubmitting}>
           <span>Log in</span>
-          {isSubmitting ? (
+          {form.formState.isSubmitting ? (
             <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />
           ) : (
             <ArrowRight size={18} aria-hidden="true" />
