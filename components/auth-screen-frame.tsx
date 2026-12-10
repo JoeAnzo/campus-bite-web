@@ -1,8 +1,6 @@
 'use client'
 
-import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { AuthSlides } from './auth-slides'
 import { BrandMark } from './brand-mark'
 
@@ -16,13 +14,6 @@ export function AuthScreenFrame({ title, subtitle, children }: AuthScreenFramePr
   return (
     <main className="auth-screen" aria-labelledby="auth-screen-title">
       <div className="auth-screen-content">
-        <div className="auth-screen-topline">
-          <Link className="auth-screen-back" href="/">
-            <ArrowLeft size={14} aria-hidden="true" />
-            Back to Campus Bite
-          </Link>
-        </div>
-
         <AuthSlides />
 
         <div className="auth-screen-details">
