@@ -17,6 +17,7 @@ export function SignInScreen() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    
     defaultValues: {
       email: '',
       password: '',
