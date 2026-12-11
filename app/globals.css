@@ -1457,6 +1457,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-screen-note svg { flex: 0 0 auto; margin-top: 1px; color: #526B5C; }
 
 @media (max-height: 560px) {
+  .auth-screen { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+  .auth-screen-brand { margin-top: 0; margin-bottom: 4px; }
+  .auth-slide-art { height: 108px; }
+  .auth-slides { gap: 4px; margin-bottom: 2px; }
+  .auth-slide-title { font-size: 17px; }
   .profile-header { height: 56px; flex-basis: 56px; }
   .profile-screen { padding-top: 8px; padding-bottom: 12px; }
   .profile-card-stack { gap: 7px; }
@@ -1478,6 +1483,23 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .sidebar-section-label { display: none; }
 
 @media (max-width: 719px) {
+  .auth-screen {
+    align-items: flex-start;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .auth-screen-content {
+    margin: 0 auto;
+  }
+  .auth-screen-brand {
+    margin-top: 2px;
+    margin-bottom: 6px;
+  }
+  .auth-slides {
+    margin-bottom: 6px;
+  }
+  .auth-slide-art {
+    height: 150px;
+  }
   .date-pill { min-height: 40px; }
   .market-segment { min-height: 38px; }
   .market-filter { min-height: 34px; }
