@@ -26,6 +26,25 @@ export async function GET(request: NextRequest) {
     });
 
     if (!djangoRes.ok) {
+      const responseBody = await djangoRes.text();
+      let errorMessage = "No error details returned";
+      try {
+        const data = JSON.parse(responseBody) as {
+          detail?: unknown;
+          error?: unknown;
+          non_field_errors?: unknown;
+        };
+        const messages = [data.detail, data.error, data.non_field_errors]
+          .flatMap((value) => Array.isArray(value) ? value : [value])
+          .filter((value): value is string => typeof value === "string");
+        if (messages.length) errorMessage = messages.join("; ").slice(0, 500);
+      } catch {
+        errorMessage = "Django returned a non-JSON error response";
+      }
+      console.error("Google OAuth exchange rejected by Django", {
+        status: djangoRes.status,
+        message: errorMessage,
+      });
       return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
     }
 
