@@ -32,12 +32,15 @@ export async function GET(request: NextRequest) {
         const data = JSON.parse(responseBody) as {
           detail?: unknown;
           error?: unknown;
+          field?: unknown;
+          message?: unknown;
           non_field_errors?: unknown;
         };
-        const messages = [data.detail, data.error, data.non_field_errors]
+        const messages = [data.detail, data.error, data.message, data.non_field_errors]
           .flatMap((value) => Array.isArray(value) ? value : [value])
           .filter((value): value is string => typeof value === "string");
-        if (messages.length) errorMessage = messages.join("; ").slice(0, 500);
+        const field = typeof data.field === "string" ? `${data.field}: ` : "";
+        if (messages.length) errorMessage = `${field}${messages.join("; ")}`.slice(0, 500);
       } catch {
         errorMessage = "Django returned a non-JSON error response";
       }
