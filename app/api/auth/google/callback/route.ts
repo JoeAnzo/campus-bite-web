@@ -2,8 +2,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
+  const providerError = request.nextUrl.searchParams.get("error");
   const code = request.nextUrl.searchParams.get("code");
   const origin = request.nextUrl.origin;
+
+  if (providerError) {
+    const error = providerError === "access_denied" ? "google_cancelled" : "google_authorization_failed";
+    return NextResponse.redirect(`${origin}/login?error=${error}`);
+  }
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
@@ -23,11 +29,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
     }
 
+    const setCookies = djangoRes.headers.getSetCookie();
+    const hasAccessToken = setCookies.some((cookie) => cookie.startsWith("access-token="));
+    if (!hasAccessToken) {
+      return NextResponse.redirect(`${origin}/login?error=oauth_session_missing`);
+    }
+
     // Redirect back to the app after Django creates the authenticated session
     const response = NextResponse.redirect(`${origin}/`);
 
     // Forward Django's HTTP-only cookies (access, refresh, csrftoken) to the browser
-    const setCookies = djangoRes.headers.getSetCookie();
     for (const cookie of setCookies) {
       response.headers.append("Set-Cookie", cookie);
     }

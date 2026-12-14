@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import axios from 'axios'
@@ -23,6 +23,25 @@ export function SignInScreen() {
       password: '',
     },
   })
+  const { setError } = form
+
+  useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get('error')
+    const messages: Record<string, string> = {
+      google_cancelled: 'Google sign-in was cancelled.',
+      google_authorization_failed: 'Google could not authorize this sign-in. Please try again.',
+      missing_code: 'Google did not return an authorization code. Please try again.',
+      oauth_failed: 'Google sign-in could not be completed. Check the Google callback configuration and try again.',
+      oauth_session_missing: 'Google sign-in completed, but the server did not create a login session.',
+      server_error: 'The server could not complete Google sign-in. Please try again.',
+      session_missing: 'No login session was received. Please sign in again.',
+      session_invalid: 'Your login session could not be verified. Please sign in again.',
+    }
+
+    if (error && messages[error]) {
+      setError('root', { message: messages[error] })
+    }
+  }, [setError])
 
   async function handleSubmit(values: LoginValues) {
     form.clearErrors('root')

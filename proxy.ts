@@ -26,8 +26,7 @@ export async function proxy(request: NextRequest) {
     const loginUrl = request.nextUrl.clone()
     // Replace the requested path with the login page.
     loginUrl.pathname = '/login'
-    // Remove query parameters because the login redirect does not need them.
-    loginUrl.search = ''
+    loginUrl.search = '?error=session_missing'
     // Return an HTTP redirect response to the login page.
     return NextResponse.redirect(loginUrl)
   }
@@ -47,8 +46,7 @@ export async function proxy(request: NextRequest) {
     const loginUrl = request.nextUrl.clone()
     // Direct the browser to the login page.
     loginUrl.pathname = '/login'
-    // Clear the old URL's query parameters.
-    loginUrl.search = ''
+    loginUrl.search = '?error=session_invalid'
     // Redirect unauthenticated or invalid-session users to login.
     return NextResponse.redirect(loginUrl)
   }
