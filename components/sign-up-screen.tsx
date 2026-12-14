@@ -41,7 +41,7 @@ export function SignUpScreen() {
       accountCreated = true
 
       await apiClient.post('/auth/login', {
-        username: values.email,
+        email: values.email,
         password: values.password,
       })
 

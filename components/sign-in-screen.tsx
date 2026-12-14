@@ -29,7 +29,7 @@ export function SignInScreen() {
 
     try {
       await apiClient.post('/auth/login', {
-        username: values.email,
+        email: values.email,
         password: values.password,
       })
       router.replace('/')
@@ -37,7 +37,12 @@ export function SignInScreen() {
       if (axios.isAxiosError(error) && !error.response) {
         form.setError('root', { message: 'Could not reach the server. Please try again.' })
       } else {
-        form.setError('root', { message: 'Email or password is incorrect.' })
+        const data = axios.isAxiosError(error)
+          ? error.response?.data as { detail?: string; message?: string; non_field_errors?: string[] } | undefined
+          : undefined
+        form.setError('root', {
+          message: data?.message ?? data?.detail ?? data?.non_field_errors?.[0] ?? 'We could not sign you in. Please try again.',
+        })
       }
     }
   }
