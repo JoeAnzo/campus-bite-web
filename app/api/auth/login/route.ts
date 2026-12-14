@@ -12,8 +12,9 @@ export async function POST(request: NextRequest) {
   const response = NextResponse.json(await upstream.json().catch(() => ({})), {
     status: upstream.status,
   })
-  const setCookie = upstream.headers.get('set-cookie')
-  if (setCookie) response.headers.set('set-cookie', setCookie)
+  for (const cookie of upstream.headers.getSetCookie()) {
+    response.headers.append('set-cookie', cookie)
+  }
   return response
 
 
