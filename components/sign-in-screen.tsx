@@ -34,7 +34,6 @@ export function SignInScreen() {
       oauth_failed: 'Google sign-in could not be completed. Check the Google callback configuration and try again.',
       oauth_session_missing: 'Google sign-in completed, but the server did not create a login session.',
       server_error: 'The server could not complete Google sign-in. Please try again.',
-      session_missing: 'No login session was received. Please sign in again.',
       session_invalid: 'Your login session could not be verified. Please sign in again.',
     }
 

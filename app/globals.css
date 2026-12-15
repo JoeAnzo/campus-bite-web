@@ -1455,7 +1455,175 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-google-mark { display: block; width: 18px; height: 18px; flex: 0 0 auto; }
 .auth-screen-note { display: flex; align-items: flex-start; gap: 7px; margin: 7px 2px 0; padding: 8px 9px; border-radius: 12px; background: #F0F4E9; color: #526B5C; font-size: 9px; line-height: 1.4; }
 .auth-screen-note svg { flex: 0 0 auto; margin-top: 1px; color: #526B5C; }
-
+.otp-screen {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgb(168 192 156 / 40%), transparent 48%),
+    #FAF9F6;
+  color: #1D4533;
+}
+.otp-card {
+  display: flex;
+  width: min(100%, 410px);
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 24px 24px;
+  border: 1px solid rgb(230 223 197 / 90%);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 62px rgb(29 69 51 / 12%), 0 2px 8px rgb(29 69 51 / 5%);
+  text-align: center;
+}
+.otp-brand-mark {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #F0F4E9;
+}
+.otp-logo { display: block; width: 42px; height: 42px; }
+.otp-card h1 {
+  margin: 0;
+  color: #1D4533;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -.65px;
+  line-height: 1.2;
+}
+.otp-subtitle { margin: 8px 0 22px; color: #526B5C; font-size: 13px; line-height: 1.5; }
+.otp-subtitle strong { color: #1D4533; font-weight: 650; overflow-wrap: anywhere; }
+.otp-digit-group {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.otp-digit {
+  width: 100%;
+  height: 66px;
+  border: 1px solid #E6DFC5;
+  border-radius: 13px;
+  outline: 0;
+  background: #fff;
+  color: #1D4533;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 650;
+  text-align: center;
+  box-shadow: 0 4px 12px rgb(38 61 42 / 4%);
+}
+.otp-digit:focus { border-color: #5E8C61; box-shadow: 0 0 0 3px rgb(94 140 97 / 14%); }
+.otp-resend-copy { min-height: 22px; margin: 16px 0 20px; color: #526B5C; font-size: 12px; }
+.otp-resend-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1D4533;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.otp-resend-button:hover { color: #5E8C61; text-decoration: underline; text-underline-offset: 3px; }
+.otp-resend-button:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 3px; }
+.otp-verify-button {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #5E8C61;
+  border-radius: 13px;
+  background: #5E8C61;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.otp-verify-button:disabled { cursor: not-allowed; opacity: .58; }
+@media (max-width: 380px) {
+  .otp-screen { padding: 14px; }
+  .otp-card { padding: 24px 17px 19px; }
+  .otp-digit-group { gap: 7px; }
+  .otp-digit { height: 58px; }
+}
+.legal-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 22px 18px 48px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(168 192 156 / 30%), transparent 42%),
+    #FAF9F6;
+  color: #1D4533;
+}
+.legal-header {
+  display: flex;
+  width: min(100%, 900px);
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto 24px;
+}
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #1D4533;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.5px;
+  text-decoration: none;
+}
+.legal-brand > span:last-child span { color: #5E8C61; }
+.legal-brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: #EAF1E4; }
+.legal-logo { display: block; width: 30px; height: 30px; }
+.legal-nav { display: flex; align-items: center; gap: 8px; }
+.legal-nav a, .legal-home-link {
+  padding: 8px 11px;
+  border-radius: 10px;
+  color: #526B5C;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.legal-nav a:hover, .legal-home-link:hover { background: #EAF1E4; color: #1D4533; }
+.legal-nav a:focus-visible, .legal-home-link:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 2px; }
+.legal-card {
+  width: min(100%, 820px);
+  margin: 0 auto;
+  padding: clamp(22px, 5vw, 48px);
+  border: 1px solid rgb(230 223 197 / 90%);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 97%);
+  box-shadow: 0 20px 55px rgb(29 69 51 / 10%), 0 2px 8px rgb(29 69 51 / 4%);
+}
+.legal-eyebrow { margin: 0 0 8px; color: #5E8C61; font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.legal-card h1 { margin: 0; color: #1D4533; font-size: clamp(30px, 5vw, 42px); font-weight: 750; letter-spacing: -1.2px; line-height: 1.1; }
+.legal-updated { margin: 10px 0 28px; color: #526B5C; font-size: 12px; }
+.legal-content { color: #405A4B; font-size: 14px; line-height: 1.75; }
+.legal-content > p:first-child { margin-top: 0; }
+.legal-content p { margin: 0 0 14px; }
+.legal-content section { margin-top: 25px; }
+.legal-content h2 { margin: 0 0 8px; color: #1D4533; font-size: 18px; font-weight: 700; letter-spacing: -.25px; line-height: 1.3; }
+.legal-content ul { display: grid; gap: 8px; margin: 10px 0 14px; padding-left: 22px; }
+.legal-content li { padding-left: 3px; }
+.legal-content strong { color: #1D4533; font-weight: 700; }
+.legal-copyright-notice { color: #1D4533; font-size: 18px; font-weight: 700; }
+.legal-contact-reminder { padding: 12px 14px; border-left: 3px solid #F78E1E; border-radius: 0 10px 10px 0; background: #F7F1E0; color: #594514; font-size: 12px; line-height: 1.6; }
+.legal-home-link { display: inline-flex; margin-top: 24px; padding-left: 0; color: #5E8C61; }
+@media (max-width: 480px) {
+  .legal-page { padding: 14px 12px 30px; }
+  .legal-header { margin-bottom: 14px; }
+  .legal-card { border-radius: 18px; }
+  .legal-content { font-size: 13px; }
+  .legal-content h2 { font-size: 16px; }
+}
 @media (max-height: 560px) {
   .auth-screen { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
   .auth-screen-brand { margin-top: 0; margin-bottom: 4px; }

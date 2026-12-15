@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // Routes in this list can be opened without requiring an authenticated session.
-const OPEN_PATHS = ['/login', '/signup']
+const OPEN_PATHS = ['/login', '/signup', '/otp-preview', '/privacy-policy', '/copyright']
 // Use the configured Django server URL, or fall back to the local development server.
 const DJANGO_API_URL = process.env.DJANGO_API_URL ?? 'http://127.0.0.1:8000'
 
@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
     const loginUrl = request.nextUrl.clone()
     // Replace the requested path with the login page.
     loginUrl.pathname = '/login'
-    loginUrl.search = '?error=session_missing'
+    loginUrl.search = ''
     // Return an HTTP redirect response to the login page.
     return NextResponse.redirect(loginUrl)
   }
