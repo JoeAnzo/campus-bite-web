@@ -7,7 +7,7 @@ import { KitchenMarketView } from './market-view'
 import { ProfileView } from './profile-view'
 import {
   CalendarDays,
-  Apple,
+  HeartPulse,
   ChevronDown,
   ClipboardList,
   Clock3,
@@ -100,7 +100,7 @@ const mealPlanOptions = mealPlanGroups.flatMap((group) => group.options)
 const tabs = [
   { label: 'Plan', icon: ClipboardList },
   { label: 'Market', icon: ShoppingBasket },
-  { label: 'Analysis', icon: Apple },
+  { label: 'Analysis', icon: HeartPulse },
   { label: 'Profile', icon: UserRound },
 ] as const
 
