@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { BrandMark } from './brand-mark'
 import { DietAnalysisView } from './diet-analysis-view'
+import { HomeSlides } from './home-slides'
 import { KitchenMarketView } from './market-view'
 import { ProfileView } from './profile-view'
 import {
@@ -388,6 +389,7 @@ export function HostelBiteApp() {
                 period={budgetPeriod}
                 onPeriodChange={setBudgetPeriod}
               />
+              <HomeSlides />
               <section className="meals-section" aria-label={mealsHeading}>
                 <div className="section-heading">
                   <h2>{mealsHeading}</h2>

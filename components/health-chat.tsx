@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Image from 'next/image'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { ArrowDown, ArrowUp, LoaderCircle, RotateCcw, Sparkles, Square } from 'lucide-react'
@@ -84,6 +85,13 @@ export function HealthChatCard() {
 
   return (
     <Card className="analysis-card analysis-coach-card" role="region" aria-labelledby="health-chat-title">
+      <Image
+        src="/illustrations/Medicine-bro.svg"
+        alt="Healthcare professional holding a medicine bottle"
+        width={500}
+        height={500}
+        className="health-chat-illustration"
+      />
       <CardHeader className="analysis-card-header analysis-coach-header">
         <div className="health-chat-heading">
           <span className="health-chat-icon"><Sparkles size={17} aria-hidden="true" /></span>
