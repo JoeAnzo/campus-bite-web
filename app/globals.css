@@ -892,7 +892,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .analysis-chart-plot .recharts-cartesian-axis-tick_text { fill: #526B5C; font-family: 'Outfit', sans-serif; font-size: 9px; }
 .analysis-chart-plot .recharts-cartesian-grid-horizontal line { stroke: #E6DFC5; }
 .analysis-coach-card { border-color: #E6DFC5; background: #FFFFFF; box-shadow: 0 3px 11px rgb(29 69 51 / 6%); }
-.health-chat-illustration { display: block; width: 112px; height: 96px; margin: 4px auto 0; object-fit: contain; }
+.health-chat-illustration { display: block; width: 112px; height: 120px; margin: 4px auto 0; object-fit: contain; }
 .analysis-coach-header { align-items: flex-start; justify-content: space-between; padding: 12px 12px 0; }
 .health-chat-heading { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; }
 .health-chat-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: #EAF1E4; color: #1D4533; }
@@ -1710,6 +1710,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 
 @media (min-width: 720px) {
   .mobile-canvas { width: min(100%, 960px); }
+  .home-slide { height: 280px; }
   .app-header { padding-right: 28px; padding-left: 28px; }
   .screen-content { padding-right: 24px; padding-left: 24px; }
   .page-intro h1 { font-size: 30px; }
@@ -1761,7 +1762,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   .analysis-chart-plot { height: 240px; }
   .analysis-coach-header { padding-top: 15px; }
   .analysis-coach-content { padding-top: 8px; }
-  .health-chat-illustration { width: 144px; height: 124px; }
+  .health-chat-illustration { width: 144px; height: 150px; }
   .profile-header { height: 72px; flex-basis: 72px; padding-right: 28px; padding-left: 28px; }
   .profile-header h1 { font-size: 22px; }
   .profile-screen { padding: 20px 24px 28px; }
