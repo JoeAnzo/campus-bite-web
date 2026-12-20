@@ -29,7 +29,6 @@ export function SignUpScreen() {
 
   async function handleSubmit(values: SignupValues) {
     form.clearErrors('root')
-    let accountCreated = false
 
     try {
       await apiClient.post('/auth/register', {
@@ -38,22 +37,8 @@ export function SignUpScreen() {
         password1: values.password,
         password2: values.confirmPassword,
       })
-      accountCreated = true
-
-      await apiClient.post('/auth/login', {
-        email: values.email,
-        password: values.password,
-      })
-
-      router.replace('/')
+      router.replace(`/verify-email?email=${encodeURIComponent(values.email)}`)
     } catch (error) {
-      if (accountCreated) {
-        form.setError('root', {
-          message: 'Your account was created, but we could not sign you in. Please log in.',
-        })
-        return
-      }
-
       if (axios.isAxiosError(error) && error.response) {
         const data = error.response.data as
           | { field?: string; message?: string; detail?: string }

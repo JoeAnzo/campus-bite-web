@@ -1425,6 +1425,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-screen-fields { display: flex; flex-direction: column; gap: 8px; }
 .auth-field-error { margin: -4px 4px 0; color: #B42318; font-size: 11px; line-height: 1.35; }
 .auth-form-root-error { margin: 0 2px; color: #B42318; font-size: 12px; line-height: 1.4; }
+.auth-form-root-success { margin: 0 2px; color: #1D6A3A; font-size: 12px; line-height: 1.4; }
 .auth-screen-field {
   display: flex;
   min-height: 48px;

@@ -15,6 +15,7 @@ import { GoogleAuthOption } from './google-auth-option'
 export function SignInScreen() {
   const router = useRouter()
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(false)
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     
@@ -26,7 +27,9 @@ export function SignInScreen() {
   const { setError } = form
 
   useEffect(() => {
-    const error = new URLSearchParams(window.location.search).get('error')
+    const searchParams = new URLSearchParams(window.location.search)
+    const error = searchParams.get('error')
+    setEmailVerified(searchParams.get('verified') === '1')
     const messages: Record<string, string> = {
       google_cancelled: 'Google sign-in was cancelled.',
       google_authorization_failed: 'Google could not authorize this sign-in. Please try again.',
@@ -120,6 +123,10 @@ export function SignInScreen() {
             Forgot password?
           </button>
         </div>
+
+        {emailVerified ? (
+          <p className="auth-form-root-success" role="status">Your email is verified. You can now log in.</p>
+        ) : null}
 
         {form.formState.errors.root ? (
           <p className="auth-form-root-error" role="alert">{form.formState.errors.root.message}</p>
