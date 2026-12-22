@@ -55,14 +55,27 @@ export function SignInScreen() {
       })
       router.replace('/')
     } catch (error) {
+      const data = axios.isAxiosError(error) ? error.response?.data : undefined
+      const errorText = JSON.stringify(data ?? '')?.toLowerCase() ?? ''
+
+      if (/e-?mail.{0,30}not verified|not verified.{0,30}e-?mail/.test(errorText)) {
+        try {
+          await apiClient.post('/auth/email/resend', { email: values.email })
+          router.replace(`/verify-email?email=${encodeURIComponent(values.email)}`)
+        } catch {
+          form.setError('root', {
+            message: 'We could not send a verification code. Please try again.',
+          })
+        }
+        return
+      }
+
       if (axios.isAxiosError(error) && !error.response) {
         form.setError('root', { message: 'Could not reach the server. Please try again.' })
       } else {
-        const data = axios.isAxiosError(error)
-          ? error.response?.data as { detail?: string; message?: string; non_field_errors?: string[] } | undefined
-          : undefined
+        const responseData = data as { detail?: string; message?: string; non_field_errors?: string[] } | undefined
         form.setError('root', {
-          message: data?.message ?? data?.detail ?? data?.non_field_errors?.[0] ?? 'We could not sign you in. Please try again.',
+          message: responseData?.message ?? responseData?.detail ?? responseData?.non_field_errors?.[0] ?? 'We could not sign you in. Please try again.',
         })
       }
     }
@@ -119,9 +132,9 @@ export function SignInScreen() {
             <p id="sign-in-password-error" className="auth-field-error" role="alert">{form.formState.errors.password.message}</p>
           ) : null}
 
-          <button className="auth-screen-switch auth-screen-forgot" type="button" disabled>
+          <Link className="auth-screen-switch auth-screen-forgot" href="/forgot-password">
             Forgot password?
-          </button>
+          </Link>
         </div>
 
         {emailVerified ? (
