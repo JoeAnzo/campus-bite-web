@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // Routes in this list can be opened without requiring an authenticated session.
-const OPEN_PATHS = ['/login', '/signup', '/verify-email', '/otp-preview', '/privacy-policy', '/copyright']
+const OPEN_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/verify-email', '/otp-preview', '/privacy-policy', '/copyright']
 // Use the configured Django server URL, or fall back to the local development server.
 const DJANGO_API_URL = process.env.DJANGO_API_URL ?? 'http://127.0.0.1:8000'
 
