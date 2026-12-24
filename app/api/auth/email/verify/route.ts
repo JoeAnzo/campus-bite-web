@@ -9,7 +9,13 @@ export async function POST(request: NextRequest) {
     body: await request.text(),
   })
 
-  return NextResponse.json(await upstream.json().catch(() => ({})), {
+  const response = NextResponse.json(await upstream.json().catch(() => ({})), {
     status: upstream.status,
   })
+
+  for (const cookie of upstream.headers.getSetCookie()) {
+    response.headers.append('set-cookie', cookie)
+  }
+
+  return response
 }

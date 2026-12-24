@@ -73,7 +73,7 @@ export function OtpVerificationScreen({ email }: OtpVerificationScreenProps) {
     setIsSubmitting(true)
     try {
       await apiClient.post('/auth/email/verify', { email, code: digits.join('') })
-      router.replace('/login?verified=1')
+      router.replace('/')
     } catch (error) {
       const data = axios.isAxiosError(error)
         ? error.response?.data as { detail?: string; message?: string } | undefined
