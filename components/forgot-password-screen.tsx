@@ -86,10 +86,6 @@ export function ForgotPasswordScreen() {
               <span>{isSubmitting ? 'Sending...' : 'Reset Password'}</span>
             </button>
 
-            <p className="reset-password-alternate">
-              Don&apos;t have access anymore?<br />
-              <Link href="/login"><span>Try another method</span></Link>
-            </p>
           </form>
         )}
 
