@@ -81,11 +81,14 @@ export function ForgotPasswordScreen() {
 
             {error ? <p id="reset-password-error" className="reset-password-error" role="alert">{error}</p> : null}
 
-            <button className="reset-password-button" type="submit" disabled={isSubmitting}>
+            <button className="auth-screen-primary" type="submit" disabled={isSubmitting}>
               {isSubmitting ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
               <span>{isSubmitting ? 'Sending...' : 'Reset Password'}</span>
             </button>
-
+            
+            <Link className="auth-screen-switch" href="/login">
+              Already have an account? <strong>Log in</strong>
+            </Link>
           </form>
         )}
 
