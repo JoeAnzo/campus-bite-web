@@ -46,14 +46,6 @@ export type MarketPriceInput = {
 }
 
 export async function getCsrfToken() {
-    const csrfCookie = typeof document === 'undefined'
-        ? undefined
-        : document.cookie
-            .split('; ')
-            .find((cookie) => cookie.startsWith('csrftoken='))
-
-    if (csrfCookie) return decodeURIComponent(csrfCookie.slice('csrftoken='.length))
-
     const response = await djangoApi.get<{ csrfToken: string }>('/csrf/')
     return response.data.csrfToken
 }
