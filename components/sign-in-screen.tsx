@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form'
 import axios from 'axios'
 import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
+import { getCsrfToken } from '@/lib/django-api'
 import { loginSchema, type LoginValues } from '@/schemas/auth.schema'
 import { AuthScreenFrame } from './auth-screen-frame'
 import { GoogleAuthOption } from './google-auth-option'
@@ -53,6 +54,7 @@ export function SignInScreen() {
         email: values.email,
         password: values.password,
       })
+      await getCsrfToken()
       router.replace('/')
     } catch (error) {
       const data = axios.isAxiosError(error) ? error.response?.data : undefined

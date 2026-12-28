@@ -114,7 +114,9 @@ function formatMonthKey(date: Date) {
 function BrandLockup() {
   return (
     <>
-      <BrandMark />
+      <span className="brand-mark-frame">
+        <BrandMark className="brand-mark-image" />
+      </span>
       <span className="brand-wordmark" aria-hidden="true">
         <span className="brand-name">Campus</span>
         <span className="brand-name brand-name-accent">Bite</span>

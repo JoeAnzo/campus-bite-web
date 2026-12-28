@@ -18,8 +18,8 @@ export function AuthScreenFrame({ title, subtitle, children }: AuthScreenFramePr
 
         <div className="auth-screen-details">
           <div className="auth-screen-brand">
-            <span className="auth-brand-wrap">
-              <BrandMark className="auth-brand-mark" />
+            <span className="brand-mark-frame">
+              <BrandMark className="brand-mark-image" />
             </span>
             <span className="auth-screen-wordmark">Campus<span>Bite</span></span>
           </div>

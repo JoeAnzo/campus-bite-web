@@ -45,6 +45,19 @@ export type MarketPriceInput = {
     quantity: number
 }
 
+export async function getCsrfToken() {
+    const csrfCookie = typeof document === 'undefined'
+        ? undefined
+        : document.cookie
+            .split('; ')
+            .find((cookie) => cookie.startsWith('csrftoken='))
+
+    if (csrfCookie) return decodeURIComponent(csrfCookie.slice('csrftoken='.length))
+
+    const response = await djangoApi.get<{ csrfToken: string }>('/csrf/')
+    return response.data.csrfToken
+}
+
 export async function getProfile() {
     const response = await djangoApi.get<ProfileData>('/profile/')
     return response.data
@@ -80,12 +93,9 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
     return fallback
 }
 
-djangoApi.interceptors.request.use((config) => {
-    if (typeof document !== 'undefined' && !['GET', 'HEAD', 'OPTIONS'].includes(config.method?.toUpperCase() ?? '')) {
-        const csrfCookie = document.cookie
-            .split('; ')
-            .find((cookie) => cookie.startsWith('csrftoken='))
-        if (csrfCookie) config.headers.set('X-CSRFToken', decodeURIComponent(csrfCookie.slice('csrftoken='.length)))
+djangoApi.interceptors.request.use(async (config) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(config.method?.toUpperCase() ?? '')) {
+        config.headers.set('X-CSRFToken', await getCsrfToken())
     }
     return config
 })
