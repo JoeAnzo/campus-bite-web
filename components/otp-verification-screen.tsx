@@ -147,7 +147,7 @@ export function OtpVerificationScreen({ email }: OtpVerificationScreenProps) {
 
           {errorMessage ? <p className="auth-form-root-error" role="alert">{errorMessage}</p> : null}
 
-          <button className="otp-verify-button" type="submit" disabled={isSubmitting || digits.join('').length !== OTP_LENGTH || !email}>
+          <button className="auth-screen-primary auth-screen-primary--centered" type="submit" disabled={isSubmitting || digits.join('').length !== OTP_LENGTH || !email}>
             {isSubmitting ? 'Verifying...' : 'Verify'}
           </button>
         </form>

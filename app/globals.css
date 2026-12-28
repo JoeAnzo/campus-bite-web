@@ -1426,7 +1426,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .auth-field-error { margin: -4px 4px 0; color: #B42318; font-size: 11px; line-height: 1.35; }
 .auth-form-root-error { margin: 0 2px; color: #B42318; font-size: 12px; line-height: 1.4; }
 .auth-form-root-success { margin: 0 2px; color: #1D6A3A; font-size: 12px; line-height: 1.4; }
-.auth-screen-field {
+.auth-screen-field,
+.reset-password-field {
   display: flex;
   min-height: 48px;
   align-items: center;
@@ -1435,11 +1436,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   border: 1px solid #E6DFC5;
   border-radius: 15px;
   background: #fff;
+  color: #526B5C;
   box-shadow: 0 5px 16px rgb(38 61 42 / 6%);
 }
-.auth-screen-field:focus-within { outline: 3px solid rgb(94 140 97 / 16%); border-color: #5E8C61; }
+.reset-password-field { width: 100%; }
+.auth-screen-field:focus-within,
+.reset-password-field:focus-within { outline: 3px solid rgb(94 140 97 / 16%); border-color: #5E8C61; }
 .auth-screen-field-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 11px; background: #F0F4E9; color: #5E8C61; }
-.auth-screen-field input {
+.auth-screen-field input,
+.reset-password-field input {
   width: 100%;
   min-width: 0;
   height: 100%;
@@ -1451,7 +1456,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   font: inherit;
   font-size: 12px;
 }
-.auth-screen-field input::placeholder { color: #526B5C; opacity: 1; }
+.auth-screen-field input::placeholder,
+.reset-password-field input::placeholder { color: #526B5C; opacity: 1; }
 .auth-screen-password-toggle { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #526B5C; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
 .auth-screen-password-toggle:hover { background: #F0F4E9; color: #5E8C61; }
 .auth-screen-password-toggle:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 1px; }
@@ -1468,6 +1474,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   cursor: pointer;
 }
 .auth-screen-primary { justify-content: space-between; padding: 0 15px; border: 1px solid #5E8C61; background: #5E8C61; color: #fff; box-shadow: 0 8px 18px rgb(94 140 97 / 20%); transition: background 140ms ease, border-color 140ms ease, transform 140ms ease; }
+.auth-screen-primary--centered { justify-content: center; }
+.auth-screen-primary-link { text-decoration: none; }
 .auth-screen-primary:hover:not(:disabled) { border-color: #4F7B52; background: #4F7B52; }
 .auth-screen-primary:active:not(:disabled) { transform: scale(.99); }
 .auth-screen-primary:focus-visible, .auth-screen-google:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 2px; }
@@ -1539,7 +1547,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   display: flex;
   flex-direction: column;
 }
-.reset-password-form { gap: 16px; }
+.reset-password-form { gap: 8px; }
 .reset-password-label {
   margin: 0;
   color: #1D4533;
@@ -1548,7 +1556,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   text-align: left;
 }
 .reset-password-label span { color: #963D2D; }
-.reset-password-confirm-label { margin-top: 14px; }
+.reset-password-confirm-label { margin-top: 8px; }
 .reset-password-toggle {
   display: grid;
   width: 36px;
@@ -1563,66 +1571,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   cursor: pointer;
 }
 .reset-password-toggle:hover { background: #F0F4E9; color: #5E8C61; }
-.reset-password-field {
-  display: flex;
-  width: 100%;
-  height: 48px;
-  align-items: center;
-  gap: 12px;
-  padding: 0 18px;
-  border: 1px solid #E6DFC5;
-  border-radius: 15px;
-  background: #fff;
-  color: #526B5C;
-  box-shadow: 0 3px 10px rgb(29 69 51 / 4%);
-}
-.reset-password-field:focus-within {
-  outline: 3px solid rgb(94 140 97 / 16%);
-  border-color: #5E8C61;
-}
-.reset-password-field input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #1D4533;
-  font: inherit;
-  font-size: 16px;
-}
-.reset-password-field input::placeholder { color: #526B5C; opacity: 1; }
 .reset-password-error {
   margin: 8px 2px 0;
   color: #963D2D;
   font-size: 13px;
   text-align: left;
 }
-.reset-password-button {
-  display: flex;
-  width: 100%;
-  min-height: 58px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-  border: 1px solid #1D4533;
-  border-radius: 14px;
-  background: #1D4533;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  box-shadow: 0 8px 18px rgb(29 69 51 / 16%);
-  transition: background 140ms ease, transform 140ms ease;
-}
-.reset-password-button:hover:not(:disabled) { background: #153729; }
-.reset-password-button:active:not(:disabled) { transform: scale(.99); }
-.reset-password-button:disabled { cursor: wait; opacity: .72; }
-.reset-password-button:focus-visible,
 .reset-password-alternate a:focus-visible,
 .reset-password-back:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 3px; }
+.reset-password-success .auth-screen-primary { margin-top: 18px; }
 .reset-password-alternate {
   margin: 24px 0 0;
   color: #526B5C;
@@ -1744,18 +1701,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 }
 .otp-resend-button:hover { color: #5E8C61; text-decoration: underline; text-underline-offset: 3px; }
 .otp-resend-button:focus-visible { outline: 3px solid rgb(94 140 97 / 30%); outline-offset: 3px; }
-.otp-verify-button {
-  width: 100%;
-  min-height: 48px;
-  border: 1px solid #5E8C61;
-  border-radius: 13px;
-  background: #5E8C61;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-}
-.otp-verify-button:disabled { cursor: not-allowed; opacity: .58; }
 @media (max-width: 380px) {
   .otp-screen { padding: 14px; }
   .otp-card { padding: 24px 17px 19px; }
@@ -2000,7 +1945,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   .auth-screen-card { gap: 12px; }
   .auth-screen-fields { gap: 10px; }
   .auth-screen-field, .reset-password-field { min-height: 52px; height: 52px; }
-  .auth-screen-field input { font-size: 14px; }
+  .auth-screen-field input, .reset-password-field input { font-size: 14px; }
   .auth-screen-primary,
   .auth-screen-google { min-height: 50px; font-size: 13px; }
   .auth-screen-divider { margin-block: 2px; }

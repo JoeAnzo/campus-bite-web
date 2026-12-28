@@ -93,13 +93,13 @@ export function ResetPasswordScreen({ uid, token }: ResetPasswordScreenProps) {
         {success ? (
           <div className="reset-password-success" role="status">
             <p>You can now sign in with your new password.</p>
-            <Link className="reset-password-button" href="/login">Continue to log in</Link>
+            <Link className="auth-screen-primary auth-screen-primary--centered auth-screen-primary-link" href="/login">Continue to log in</Link>
           </div>
         ) : (
           <form className="reset-password-form" noValidate onSubmit={handleSubmit}>
             <label className="reset-password-label" htmlFor="reset-password-new">New Password <span>*</span></label>
             <div className="reset-password-field">
-              <LockKeyhole size={20} aria-hidden="true" />
+              <span className="auth-screen-field-icon" aria-hidden="true"><LockKeyhole size={17} /></span>
               <input
                 id="reset-password-new"
                 type={passwordVisible ? 'text' : 'password'}
@@ -123,7 +123,7 @@ export function ResetPasswordScreen({ uid, token }: ResetPasswordScreenProps) {
 
             <label className="reset-password-label reset-password-confirm-label" htmlFor="reset-password-confirm">Confirm Password <span>*</span></label>
             <div className="reset-password-field">
-              <LockKeyhole size={20} aria-hidden="true" />
+              <span className="auth-screen-field-icon" aria-hidden="true"><LockKeyhole size={17} /></span>
               <input
                 id="reset-password-confirm"
                 type={confirmVisible ? 'text' : 'password'}
@@ -147,7 +147,7 @@ export function ResetPasswordScreen({ uid, token }: ResetPasswordScreenProps) {
 
             {error ? <p className="reset-password-error" role="alert">{error}</p> : null}
 
-            <button className="reset-password-button" type="submit" disabled={isSubmitting}>
+            <button className="auth-screen-primary auth-screen-primary--centered" type="submit" disabled={isSubmitting}>
               {isSubmitting ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
               <span>{isSubmitting ? 'Updating...' : 'Update Password'}</span>
             </button>

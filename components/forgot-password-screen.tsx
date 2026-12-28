@@ -56,13 +56,13 @@ export function ForgotPasswordScreen() {
         {success ? (
           <div className="reset-password-success" role="status">
             <p>We sent reset instructions to <strong>{email.trim()}</strong>.</p>
-            <Link className="reset-password-button" href="/login">Back to log in</Link>
+            <Link className="auth-screen-primary auth-screen-primary--centered auth-screen-primary-link" href="/login">Back to log in</Link>
           </div>
         ) : (
           <form className="reset-password-form" noValidate onSubmit={handleSubmit}>
             <label className="reset-password-label" htmlFor="reset-password-email">Email Address <span>*</span></label>
             <div className="reset-password-field">
-              <Mail size={20} aria-hidden="true" />
+              <span className="auth-screen-field-icon" aria-hidden="true"><Mail size={17} /></span>
               <input
                 id="reset-password-email"
                 name="email"
@@ -81,7 +81,7 @@ export function ForgotPasswordScreen() {
 
             {error ? <p id="reset-password-error" className="reset-password-error" role="alert">{error}</p> : null}
 
-            <button className="auth-screen-primary" type="submit" disabled={isSubmitting}>
+            <button className="auth-screen-primary auth-screen-primary--centered" type="submit" disabled={isSubmitting}>
               {isSubmitting ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
               <span>{isSubmitting ? 'Sending...' : 'Reset Password'}</span>
             </button>
