@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { Camera, Check, ChevronRight, CircleHelp, LogOut, Plus, ShieldCheck, UserRound, X } from 'lucide-react'
+import { Camera, Check, ChevronRight, CircleHelp, LoaderCircle, LogOut, Plus, ShieldCheck, UserRound, X } from 'lucide-react'
 import { getApiErrorMessage, getProfile, patchProfile, type ProfileData } from '@/lib/django-api'
 
 type Goal = 'remain-fit' | 'gain-weight'
@@ -208,7 +208,9 @@ function ProfileIdentityCard() {
                   {initials || <UserRound size={24} strokeWidth={1.7} />}
                 </span>
               )}
-              <span className="profile-photo-change" aria-hidden="true"><Camera size={12} /></span>
+              <span className="profile-photo-change" aria-hidden="true">
+                {isSaving ? <LoaderCircle size={12} className="animate-spin" /> : <Camera size={12} />}
+              </span>
             </label>
             <input
               id="profile-photo"
@@ -278,6 +280,7 @@ function ProfileIdentityCard() {
               </div>
               <p className="profile-identity-note" role="status" aria-live="polite">{photoMessage}</p>
               <button className="food-modal-submit" type="submit" disabled={isSaving || isLoading}>
+                {isSaving && <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />}
                 {isSaving ? 'Saving…' : 'Save profile'}
               </button>
           </form>

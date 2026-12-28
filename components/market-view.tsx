@@ -8,6 +8,7 @@ import {
   CircleCheck,
   Leaf,
   ListChecks,
+  LoaderCircle,
   Package,
   PencilLine,
   Plus,
@@ -551,7 +552,10 @@ function AddFoodDialog({
           </label>
           <label className="market-field"><span>Price (UGX)</span><input required type="number" min="1" step="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="2,500" /></label>
           {error && <p className="profile-identity-note" role="alert">{error}</p>}
-          <button className="food-modal-submit" type="submit" disabled={isSaving}><Plus size={17} /> {isSaving ? 'Adding…' : 'Add food to market'}</button>
+          <button className="food-modal-submit" type="submit" disabled={isSaving}>
+            {isSaving ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Plus size={17} />}
+            {isSaving ? 'Adding…' : 'Add food to market'}
+          </button>
         </form>
       </section>
     </div>
