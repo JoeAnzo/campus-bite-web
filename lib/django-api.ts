@@ -11,10 +11,83 @@ export const djangoApi = axios.create({
     timeout: 10000,
     // Include Django cookies, including HttpOnly JWT cookies, on cross-origin requests.
     withCredentials: true,
-    // Send JSON by default for Django REST endpoints.
-    headers: {
-        'Content-Type': 'application/json'
+    headers: { Accept: 'application/json' }
+})
+
+export type ProfileData = {
+    id: number
+    username: string
+    full_name: string
+    email: string
+    avatar_url: string | null
+    has_password: boolean
+    auth_provider: string
+}
+
+export type MarketPriceData = {
+    id: string
+    item_name: string
+    category: 'grains' | 'proteins' | 'veggies' | 'other'
+    price: string
+    unit: string
+    quantity: number
+    image_url: string | null
+    currency: string
+    is_custom: boolean
+    updated_at: string
+}
+
+export type MarketPriceInput = {
+    item_name: string
+    category: MarketPriceData['category']
+    price: number
+    unit: string
+    quantity: number
+}
+
+export async function getProfile() {
+    const response = await djangoApi.get<ProfileData>('/profile/')
+    return response.data
+}
+
+export async function patchProfile(data: FormData | Pick<ProfileData, 'full_name'>) {
+    const response = await djangoApi.patch<ProfileData>('/profile/', data)
+    return response.data
+}
+
+export async function getMarketPrices(params: { search?: string; category?: string } = {}) {
+    const response = await djangoApi.get<MarketPriceData[]>('/market-prices/', { params })
+    return response.data
+}
+
+export async function createMarketPrice(data: MarketPriceInput) {
+    const response = await djangoApi.post<MarketPriceData>('/market-prices/', data)
+    return response.data
+}
+
+export async function patchMarketPrice(id: string, data: Partial<MarketPriceInput>) {
+    const response = await djangoApi.patch<MarketPriceData>(`/market-prices/${id}/`, data)
+    return response.data
+}
+
+export function getApiErrorMessage(error: unknown, fallback: string) {
+    if (axios.isAxiosError<Record<string, unknown>>(error)) {
+        const data = error.response?.data
+        if (data && typeof data.detail === 'string') return data.detail
+        if (data && typeof data.avatar === 'string') return data.avatar
+        if (data && Array.isArray(data.avatar) && typeof data.avatar[0] === 'string') return data.avatar[0]
     }
+    return fallback
+}
+
+djangoApi.interceptors.request.use((config) => {
+    if (typeof document !== 'undefined' && !['GET', 'HEAD', 'OPTIONS'].includes(config.method?.toUpperCase() ?? '')) {
+        const csrfCookie = document.cookie
+            .split('; ')
+            .find((cookie) => cookie.startsWith('csrftoken='))
+        if (csrfCookie) config.headers.set('X-CSRFToken', decodeURIComponent(csrfCookie.slice('csrftoken='.length)))
+    }
+    return config
 })
 
 // Track an in-progress refresh so simultaneous 401 responses share one refresh request.
@@ -65,4 +138,3 @@ djangoApi.interceptors.response.use(
         }
     }
 )
-

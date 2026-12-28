@@ -1,9 +1,9 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Camera, Check, ChevronRight, CircleHelp, LogOut, Plus, ShieldCheck, UserRound, X } from 'lucide-react'
+import { getApiErrorMessage, getProfile, patchProfile, type ProfileData } from '@/lib/django-api'
 
 type Goal = 'remain-fit' | 'gain-weight'
 type TagTone = 'allergy' | 'favorite'
@@ -115,36 +115,81 @@ function TagGroup({ id, title, tone, initialTags }: TagGroupProps) {
 function ProfileIdentityCard() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
-  const [photoMessage, setPhotoMessage] = useState('Your details stay in this preview only.')
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [photoMessage, setPhotoMessage] = useState('')
+  const [requestError, setRequestError] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 
   useEffect(() => {
-    if (!photoUrl) return
-    return () => URL.revokeObjectURL(photoUrl)
-  }, [photoUrl])
+    let active = true
+    getProfile()
+      .then((profile) => {
+        if (!active) return
+        setName(profile.full_name)
+        setEmail(profile.email)
+        setAvatarUrl(profile.avatar_url)
+      })
+      .catch((error: unknown) => {
+        if (active) setRequestError(getApiErrorMessage(error, 'Could not load your profile.'))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    return () => { active = false }
+  }, [])
 
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0]
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
     if (!file) return
 
     const supportedTypes = ['image/jpeg', 'image/png', 'image/webp']
     if (!supportedTypes.includes(file.type)) {
       setPhotoMessage('Choose a JPG, PNG, or WebP image.')
-      event.currentTarget.value = ''
+      input.value = ''
       return
     }
 
     if (file.size > 5 * 1024 * 1024) {
       setPhotoMessage('Choose an image smaller than 5 MB.')
-      event.currentTarget.value = ''
+      input.value = ''
       return
     }
 
-    setPhotoUrl(URL.createObjectURL(file))
-    setPhotoMessage('Photo selected for this preview. It will not be saved after you leave.')
-    event.currentTarget.value = ''
+    const formData = new FormData()
+    formData.append('avatar', file)
+    setIsSaving(true)
+    setRequestError('')
+    try {
+      const profile = await patchProfile(formData)
+      setAvatarUrl(profile.avatar_url)
+      setPhotoMessage('Profile photo updated.')
+    } catch (error) {
+      setRequestError(getApiErrorMessage(error, 'Could not upload your profile photo.'))
+    } finally {
+      setIsSaving(false)
+      input.value = ''
+    }
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setIsSaving(true)
+    setRequestError('')
+    try {
+      const profile: ProfileData = await patchProfile({ full_name: name })
+      setName(profile.full_name)
+      setEmail(profile.email)
+      setAvatarUrl(profile.avatar_url)
+      setPhotoMessage('Profile details saved.')
+    } catch (error) {
+      setRequestError(getApiErrorMessage(error, 'Could not save your profile details.'))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -153,13 +198,10 @@ function ProfileIdentityCard() {
         <div className="profile-identity-top">
           <div className="profile-photo-control">
             <label className="profile-photo-picker" htmlFor="profile-photo">
-              {photoUrl ? (
-                <Image
-                  src={photoUrl}
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
                   alt={name ? `${name} profile photo` : 'Profile photo preview'}
-                  width={60}
-                  height={60}
-                  unoptimized
                 />
               ) : (
                 <span className="profile-photo-fallback" aria-hidden="true">
@@ -176,14 +218,16 @@ function ProfileIdentityCard() {
               aria-label="Upload profile picture"
               aria-describedby="profile-photo-help"
               onChange={handlePhotoChange}
+              disabled={isSaving}
             />
           </div>
           <div className="profile-identity-copy">
-            <h2 id="profile-identity-title" className="profile-card-title">{name.trim() || 'Your profile'}</h2>
+            <h2 id="profile-identity-title" className="profile-card-title">{name.trim() || (isLoading ? 'Loading profile…' : 'Your profile')}</h2>
             <p className="profile-identity-caption">{email.trim() || 'Personalize your Campus Bite experience'}</p>
           </div>
         </div>
         <p id="profile-photo-help" className="sr-only" role="status" aria-live="polite">{photoMessage}</p>
+        {requestError && <p className="profile-identity-note" role="alert">{requestError}</p>}
       </section>
 
       <section className="profile-section" aria-labelledby="profile-account-title">
@@ -199,11 +243,11 @@ function ProfileIdentityCard() {
             <span className="profile-setting-icon" aria-hidden="true"><UserRound size={18} /></span>
             <span className="profile-setting-copy">
               <span className="profile-setting-label">Manage Profile</span>
-              <span className="profile-setting-description">Update your name, email, or photo</span>
+              <span className="profile-setting-description">Update your name or photo</span>
             </span>
             <ChevronRight className={`profile-setting-chevron${isEditing ? ' is-open' : ''}`} size={17} aria-hidden="true" />
           </button>
-          <div className="profile-identity-editor" id="profile-identity-editor" hidden={!isEditing}>
+          <form className="profile-identity-editor" id="profile-identity-editor" hidden={!isEditing} onSubmit={saveProfile}>
               <div className="profile-identity-fields">
                 <label className="profile-identity-field" htmlFor="profile-name">
                   <span>Full name</span>
@@ -218,7 +262,7 @@ function ProfileIdentityCard() {
                   />
                 </label>
                 <label className="profile-identity-field" htmlFor="profile-email">
-                  <span>Email address</span>
+                  <span>Email address (managed by your account)</span>
                   <input
                     id="profile-email"
                     type="email"
@@ -226,12 +270,17 @@ function ProfileIdentityCard() {
                     maxLength={254}
                     placeholder="you@example.com"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    readOnly
+                    aria-describedby="profile-email-help"
                   />
+                  <span id="profile-email-help" className="sr-only">Email changes are managed through account verification.</span>
                 </label>
               </div>
               <p className="profile-identity-note" role="status" aria-live="polite">{photoMessage}</p>
-          </div>
+              <button className="food-modal-submit" type="submit" disabled={isSaving || isLoading}>
+                {isSaving ? 'Saving…' : 'Save profile'}
+              </button>
+          </form>
           <Link className="profile-setting-row" href="/login">
             <span className="profile-setting-icon" aria-hidden="true"><ShieldCheck size={18} /></span>
             <span className="profile-setting-copy">

@@ -1,12 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Carrot,
   Check,
   ChevronRight,
   CircleCheck,
-  Egg,
   Leaf,
   ListChecks,
   Package,
@@ -19,12 +18,22 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import {
+  createMarketPrice,
+  getApiErrorMessage,
+  getMarketPrices,
+  patchMarketPrice,
+  type MarketPriceData,
+} from '@/lib/django-api'
 
-type FoodCategory = 'Grains' | 'Proteins' | 'Veggies'
+type FoodCategory = 'Grains' | 'Proteins' | 'Veggies' | 'Other'
 type MarketSection = 'My Kitchen' | 'Market Prices' | 'Shopping List'
 type PantryStatus = 'Plenty' | 'Low' | 'Out'
 
-type MarketUnit = 'kg' | 'packet' | 'litre' | 'piece' | 'carton' | 'cup/bottle' | 'pile/heap'
+type MarketUnit =
+  | 'kg' | 'g' | 'tonne' | 'L' | 'ml' | 'jerrycan_20l' | 'jerrycan_5l'
+  | 'piece' | 'pack' | 'dozen' | 'tray' | 'crate' | 'box' | 'bunch'
+  | 'cluster' | 'sack' | 'basin' | 'tin' | 'heap' | 'cup' | 'bottle' | 'roll'
 
 type MarketFood = {
   id: string
@@ -34,6 +43,26 @@ type MarketFood = {
   price: number
   category: FoodCategory
   icon: LucideIcon
+}
+
+function toMarketFood(item: MarketPriceData): MarketFood {
+  const category = item.category === 'grains'
+    ? 'Grains'
+    : item.category === 'proteins'
+      ? 'Proteins'
+      : item.category === 'veggies'
+        ? 'Veggies'
+        : 'Other'
+  const icon = category === 'Grains' ? Wheat : category === 'Proteins' ? Leaf : category === 'Veggies' ? Carrot : Package
+  return {
+    id: item.id,
+    name: item.item_name,
+    quantity: item.quantity,
+    unit: item.unit,
+    price: Number(item.price),
+    category,
+    icon,
+  }
 }
 
 type ShoppingStatus = 'bought' | 'left'
@@ -53,14 +82,6 @@ type PantryItem = {
   name: string
   detail: string
 }
-
-const initialFoods: MarketFood[] = [
-  { id: 'posho', name: 'Posho (Maize Flour)', quantity: 1, unit: 'kg', price: 2500, category: 'Grains', icon: Wheat },
-  { id: 'beans', name: 'Beans (Nambale)', quantity: 1, unit: 'kg', price: 4500, category: 'Proteins', icon: Leaf },
-  { id: 'eggs', name: 'Eggs', quantity: 1, unit: 'carton', price: 12000, category: 'Proteins', icon: Egg },
-  { id: 'groundnuts', name: 'Groundnuts (Pounded)', quantity: 0.5, unit: 'kg', price: 3500, category: 'Proteins', icon: Wheat },
-  { id: 'tomatoes', name: 'Tomatoes & Onions', quantity: 1, unit: 'pile/heap', price: 1500, category: 'Veggies', icon: Carrot },
-]
 
 const sections: MarketSection[] = ['My Kitchen', 'Market Prices', 'Shopping List']
 const filters = ['All', 'Grains', 'Proteins', 'Veggies'] as const
@@ -96,6 +117,15 @@ function findPantryIdForShoppingItem(item: ShoppingItem) {
   if (item.pantryId) return item.pantryId
   const normalizedName = item.name.toLowerCase().replace(/[^a-z0-9]/g, '')
   return initialPantryItems.find((pantryItem) => pantryItem.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedName)?.id
+}
+
+function getShoppingItemPrice(item: ShoppingItem, foods: MarketFood[]) {
+  const normalizedName = item.name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const food = foods.find((candidate) =>
+    candidate.id === item.foodId ||
+    candidate.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedName,
+  )
+  return food?.price ?? item.price
 }
 
 function formatUGX(price: number) {
@@ -194,28 +224,38 @@ function MarketFoodCard({
 function MarketPrices({
   foods,
   onPriceUpdate,
+  query,
+  onQueryChange,
+  category,
+  onCategoryChange,
+  isLoading,
+  loadError,
 }: {
   foods: MarketFood[]
-  onPriceUpdate: (id: string, price: number) => void
+  onPriceUpdate: (id: string, price: number) => Promise<void>
+  query: string
+  onQueryChange: (value: string) => void
+  category: (typeof filters)[number]
+  onCategoryChange: (value: (typeof filters)[number]) => void
+  isLoading: boolean
+  loadError: string
 }) {
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<(typeof filters)[number]>('All')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editPrice, setEditPrice] = useState('')
+  const [updateError, setUpdateError] = useState('')
 
-  const visibleFoods = useMemo(() => foods.filter((food) => {
-    const matchesCategory = category === 'All' || food.category === category
-    const text = `${food.name} ${food.quantity} ${food.unit} ${food.category}`.toLowerCase()
-    return matchesCategory && text.includes(query.trim().toLowerCase())
-  }), [foods, category, query])
-
-  function savePrice(id: string, event: React.FormEvent<HTMLFormElement>) {
+  async function savePrice(id: string, event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextPrice = Number(editPrice)
     if (!Number.isSafeInteger(nextPrice) || nextPrice < 1) return
-    onPriceUpdate(id, nextPrice)
-    setEditingId(null)
-    setEditPrice('')
+    setUpdateError('')
+    try {
+      await onPriceUpdate(id, nextPrice)
+      setEditingId(null)
+      setEditPrice('')
+    } catch (error) {
+      setUpdateError(getApiErrorMessage(error, 'Could not update this market price.'))
+    }
   }
 
   return (
@@ -234,9 +274,9 @@ function MarketPrices({
           type="search"
           placeholder="Search local foods..."
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => onQueryChange(event.target.value)}
         />
-        {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button>}
+        {query && <button type="button" aria-label="Clear search" onClick={() => onQueryChange('')}><X size={15} /></button>}
       </label>
       <div className="market-filters" aria-label="Filter foods by category">
         {filters.map((filter) => (
@@ -245,14 +285,18 @@ function MarketPrices({
             className={`market-filter${category === filter ? ' active' : ''}`}
             type="button"
             aria-pressed={category === filter}
-            onClick={() => setCategory(filter)}
+            onClick={() => onCategoryChange(filter)}
           >
             {filter}
           </button>
         ))}
       </div>
+      {loadError && <p className="profile-identity-note" role="alert">{loadError}</p>}
+      {updateError && <p className="profile-identity-note" role="alert">{updateError}</p>}
       <div className="market-food-list" role="region" aria-label="Market price list" tabIndex={0} aria-live="polite">
-        {visibleFoods.length ? visibleFoods.map((food) => (
+        {isLoading ? <p className="market-section-hint" role="status">Loading market prices…</p> : loadError ? (
+          <div className="market-empty"><p>Market prices could not be loaded.</p></div>
+        ) : foods.length ? foods.map((food) => (
           <MarketFoodCard
             key={food.id}
             food={food}
@@ -269,8 +313,8 @@ function MarketPrices({
         )) : (
           <div className="market-empty">
             <Search size={20} />
-            <p>No foods match that search.</p>
-            <button type="button" onClick={() => { setQuery(''); setCategory('All') }}>Clear filters</button>
+            <p>No foods match those filters.</p>
+            <button type="button" onClick={() => { onQueryChange(''); onCategoryChange('All') }}>Clear filters</button>
           </div>
         )}
       </div>
@@ -355,7 +399,6 @@ function ShoppingList({
   items: ShoppingItem[]
   onToggleStatus: (id: string) => void
 }) {
-  const foodPrices = useMemo(() => new Map(foods.map((food) => [food.id, food.price])), [foods])
   const leftCount = items.filter((item) => item.status === 'left').length
 
   return (
@@ -373,7 +416,7 @@ function ShoppingList({
       ) : (
         <div className="shopping-list" role="region" aria-label="Shopping items" tabIndex={0}>
           {items.map((item) => {
-            const price = item.foodId ? foodPrices.get(item.foodId) ?? item.price : item.price
+            const price = getShoppingItemPrice(item, foods)
             return (
               <article className={`shopping-item${item.status === 'bought' ? ' bought' : ''}`} key={item.id}>
                 <span className="shopping-item-copy"><strong>{item.name}</strong><span>{item.unit}</span></span>
@@ -398,11 +441,9 @@ function ShoppingList({
 }
 
 function MarketTotalBar({ foods, items }: { foods: MarketFood[]; items: ShoppingItem[] }) {
-  const foodPrices = new Map(foods.map((food) => [food.id, food.price]))
   const itemsLeft = items.filter((item) => item.status === 'left')
   const total = itemsLeft.reduce((sum, item) => {
-    const price = item.foodId ? foodPrices.get(item.foodId) ?? item.price : item.price
-    return sum + price
+    return sum + getShoppingItemPrice(item, foods)
   }, 0)
 
   return (
@@ -412,26 +453,43 @@ function MarketTotalBar({ foods, items }: { foods: MarketFood[]; items: Shopping
   )
 }
 
-function AddFoodDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (food: MarketFood) => void }) {
+function AddFoodDialog({
+  onClose,
+  onAdd,
+}: {
+  onClose: () => void
+  onAdd: (food: { item_name: string; quantity: number; unit: string; price: number; category: 'grains' | 'proteins' | 'veggies' | 'other' }) => Promise<void>
+}) {
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('1')
   const [unit, setUnit] = useState<MarketUnit>('kg')
   const [price, setPrice] = useState('')
+  const [category, setCategory] = useState<FoodCategory>('Grains')
+  const [error, setError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
 
-  function submitFood(event: React.FormEvent<HTMLFormElement>) {
+  async function submitFood(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const numericQuantity = Number(quantity)
     const numericPrice = Number(price)
-    if (!name.trim() || !Number.isFinite(numericQuantity) || numericQuantity <= 0 || !Number.isSafeInteger(numericPrice) || numericPrice < 1) return
-    onAdd({
-      id: `custom-${Date.now()}`,
-      name: name.trim(),
-      quantity: numericQuantity,
-      unit,
-      price: numericPrice,
-      category: 'Grains',
-      icon: Wheat,
-    })
+    if (!name.trim() || !Number.isSafeInteger(numericQuantity) || numericQuantity <= 0 || !Number.isSafeInteger(numericPrice) || numericPrice < 1) return
+    const categoryValue = category === 'Grains' ? 'grains' : category === 'Proteins' ? 'proteins' : category === 'Veggies' ? 'veggies' : 'other'
+    setIsSaving(true)
+    setError('')
+    try {
+      await onAdd({
+        item_name: name.trim(),
+        quantity: numericQuantity,
+        unit,
+        price: numericPrice,
+        category: categoryValue,
+      })
+      onClose()
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'Could not add this food.'))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -455,21 +513,45 @@ function AddFoodDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (food: 
         }}>
           <label className="market-field"><span>Food name</span><input autoFocus required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Sweet potatoes" /></label>
           <div className="market-form-row">
-            <label className="market-field"><span>Quantity</span><input required type="number" min="0.01" step="0.01" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="1" /></label>
+            <label className="market-field"><span>Quantity</span><input required type="number" min="1" step="1" inputMode="numeric" value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="1" /></label>
             <label className="market-field"><span>Unit</span>
               <select required value={unit} onChange={(event) => setUnit(event.target.value as MarketUnit)}>
                 <option value="kg">kg</option>
-                <option value="packet">packet</option>
-                <option value="litre">litre</option>
+                <option value="g">g</option>
+                <option value="tonne">tonne</option>
+                <option value="L">L</option>
+                <option value="ml">ml</option>
+                <option value="jerrycan_20l">20L jerrycan</option>
+                <option value="jerrycan_5l">5L jerrycan</option>
+                <option value="pack">pack</option>
                 <option value="piece">piece</option>
-                <option value="carton">carton</option>
-                <option value="cup/bottle">cup/bottle</option>
-                <option value="pile/heap">pile/heap</option>
+                <option value="dozen">dozen</option>
+                <option value="tray">tray</option>
+                <option value="crate">crate</option>
+                <option value="box">box</option>
+                <option value="bunch">bunch</option>
+                <option value="cluster">cluster</option>
+                <option value="sack">sack</option>
+                <option value="basin">basin</option>
+                <option value="tin">tin</option>
+                <option value="heap">heap</option>
+                <option value="cup">cup</option>
+                <option value="bottle">bottle</option>
+                <option value="roll">roll</option>
               </select>
             </label>
           </div>
+          <label className="market-field"><span>Category</span>
+            <select required value={category} onChange={(event) => setCategory(event.target.value as FoodCategory)}>
+              <option>Grains</option>
+              <option>Proteins</option>
+              <option>Veggies</option>
+              <option>Other</option>
+            </select>
+          </label>
           <label className="market-field"><span>Price (UGX)</span><input required type="number" min="1" step="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="2,500" /></label>
-          <button className="food-modal-submit" type="submit"><Plus size={17} /> Add food to market</button>
+          {error && <p className="profile-identity-note" role="alert">{error}</p>}
+          <button className="food-modal-submit" type="submit" disabled={isSaving}><Plus size={17} /> {isSaving ? 'Adding…' : 'Add food to market'}</button>
         </form>
       </section>
     </div>
@@ -531,11 +613,42 @@ function AddShoppingItemDialog({
 
 export function KitchenMarketView() {
   const [activeSection, setActiveSection] = useState<MarketSection>('Market Prices')
-  const [foods, setFoods] = useState(initialFoods)
+  const [foods, setFoods] = useState<MarketFood[]>([])
+  const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [category, setCategory] = useState<(typeof filters)[number]>('All')
+  const [isLoadingFoods, setIsLoadingFoods] = useState(true)
+  const [marketError, setMarketError] = useState('')
+  const [marketRefreshKey, setMarketRefreshKey] = useState(0)
   const [shoppingItems, setShoppingItems] = useState(initialShoppingItems)
   const [pantryStatuses, setPantryStatuses] = useState(initialPantryStatus)
   const [foodDialogOpen, setFoodDialogOpen] = useState(false)
   const [shoppingDialogOpen, setShoppingDialogOpen] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
+  useEffect(() => {
+    let active = true
+    setIsLoadingFoods(true)
+    setMarketError('')
+    getMarketPrices({
+      search: debouncedQuery,
+      category: category.toLowerCase(),
+    })
+      .then((items) => {
+        if (active) setFoods(items.map(toMarketFood))
+      })
+      .catch((error: unknown) => {
+        if (active) setMarketError(getApiErrorMessage(error, 'Could not load market prices.'))
+      })
+      .finally(() => {
+        if (active) setIsLoadingFoods(false)
+      })
+    return () => { active = false }
+  }, [debouncedQuery, category, marketRefreshKey])
 
   function toggleShoppingStatus(id: string) {
     const item = shoppingItems.find((shoppingItem) => shoppingItem.id === id)
@@ -560,13 +673,17 @@ export function KitchenMarketView() {
     setPantryStatuses((current) => ({ ...current, [id]: status }))
   }
 
-  function updateFoodPrice(id: string, price: number) {
-    setFoods((current) => current.map((food) => food.id === id ? { ...food, price } : food))
+  async function updateFoodPrice(id: string, price: number) {
+    const item = await patchMarketPrice(id, { price })
+    setFoods((current) => current.map((food) => food.id === id ? toMarketFood(item) : food))
+    setMarketRefreshKey((current) => current + 1)
   }
 
-  function addFood(food: MarketFood) {
-    setFoods((current) => [food, ...current])
-    setFoodDialogOpen(false)
+  async function addFood(food: { item_name: string; quantity: number; unit: string; price: number; category: 'grains' | 'proteins' | 'veggies' | 'other' }) {
+    await createMarketPrice(food)
+    setQuery('')
+    setCategory('All')
+    setMarketRefreshKey((current) => current + 1)
     setActiveSection('Market Prices')
   }
 
@@ -583,7 +700,18 @@ export function KitchenMarketView() {
         aria-label="Kitchen and market"
       >
         <SectionSwitcher active={activeSection} onChange={setActiveSection} />
-        {activeSection === 'Market Prices' && <MarketPrices foods={foods} onPriceUpdate={updateFoodPrice} />}
+        {activeSection === 'Market Prices' && (
+          <MarketPrices
+            foods={foods}
+            onPriceUpdate={updateFoodPrice}
+            query={query}
+            onQueryChange={setQuery}
+            category={category}
+            onCategoryChange={setCategory}
+            isLoading={isLoadingFoods}
+            loadError={marketError}
+          />
+        )}
         {activeSection === 'My Kitchen' && (
           <MyKitchen shoppingItems={shoppingItems} statuses={pantryStatuses} onStatusChange={updatePantryStatus} />
         )}

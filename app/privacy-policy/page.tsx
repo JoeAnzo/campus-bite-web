@@ -45,11 +45,13 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section>
-        <h2>Meal plans and profile preferences</h2>
+        <h2>Profiles, market prices, and meal plans</h2>
         <p>
-          The current meal-plan and profile controls are a browser-session preview. Information
-          entered there is not currently saved to a Campus Bite account or backend and may disappear
-          when you leave or refresh the page.
+          Your profile name and avatar are saved with your account, and uploaded avatar images are
+          stored with our object-storage provider. Market-price defaults and your personal market
+          price entries are stored by the backend. Meal-plan, pantry, shopping-list, and food
+          preference controls remain a browser-session preview and may disappear when you leave or
+          refresh the page.
         </p>
       </section>
 
