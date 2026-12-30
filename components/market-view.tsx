@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Carrot,
   Check,
@@ -17,13 +17,18 @@ import {
   ShoppingCart,
   Wheat,
   X,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 import {
   createMarketPrice,
+  getProfile,
   getApiErrorMessage,
   getMarketPrices,
   patchMarketPrice,
+  syncShoppingList,
+  type ShoppingListItemData,
+  type ShoppingListSyncItem,
   type MarketPriceData,
 } from '@/lib/django-api'
 
@@ -44,7 +49,22 @@ type MarketFood = {
   price: number
   category: FoodCategory
   icon: LucideIcon
+  imageUrl: string | null
 }
+
+const marketUnits: { value: MarketUnit; label: string }[] = [
+  { value: 'kg', label: 'Kilogram (kg)' }, { value: 'g', label: 'Gram (g)' },
+  { value: 'tonne', label: 'Metric tonne' }, { value: 'L', label: 'Liter (L)' },
+  { value: 'ml', label: 'Milliliter (ml)' }, { value: 'jerrycan_20l', label: 'Jerrycan (20L)' },
+  { value: 'jerrycan_5l', label: 'Jerrycan (5L)' }, { value: 'piece', label: 'Piece' },
+  { value: 'pack', label: 'Pack' }, { value: 'dozen', label: 'Dozen' },
+  { value: 'tray', label: 'Tray' }, { value: 'crate', label: 'Crate' },
+  { value: 'box', label: 'Box' }, { value: 'bunch', label: 'Bunch' },
+  { value: 'cluster', label: 'Cluster' }, { value: 'sack', label: 'Sack' },
+  { value: 'basin', label: 'Basin' }, { value: 'tin', label: 'Tin' },
+  { value: 'heap', label: 'Heap' }, { value: 'cup', label: 'Cup' },
+  { value: 'bottle', label: 'Bottle' }, { value: 'roll', label: 'Roll' },
+]
 
 function toMarketFood(item: MarketPriceData): MarketFood {
   const category = item.category === 'grains'
@@ -59,23 +79,28 @@ function toMarketFood(item: MarketPriceData): MarketFood {
     id: item.id,
     name: item.item_name,
     quantity: item.quantity,
-    unit: item.unit,
+    unit: item.unit as MarketUnit,
     price: Number(item.price),
     category,
     icon,
+    imageUrl: item.image_url,
   }
 }
 
 type ShoppingStatus = 'bought' | 'left'
+type SyncStatus = 'synced' | 'pending' | 'deleted'
 
 type ShoppingItem = {
   id: string
+  clientId: string
   name: string
+  quantity: number
   unit: string
   price: number
   foodId?: string
   pantryId?: string
   status: ShoppingStatus
+  syncStatus: SyncStatus
 }
 
 type PantryItem = {
@@ -104,15 +129,46 @@ const initialPantryStatus: Record<string, PantryStatus> = {
   'pantry-veggies': 'Plenty',
 }
 
-const initialShoppingItems: ShoppingItem[] = [
-  { id: 'shop-posho', name: 'Posho (Maize Flour)', unit: '1 kg', price: 2500, foodId: 'posho', pantryId: 'pantry-posho', status: 'left' },
-  { id: 'shop-beans', name: 'Beans (Nambale)', unit: '1 kg', price: 4500, foodId: 'beans', pantryId: 'pantry-beans', status: 'left' },
-  { id: 'shop-eggs', name: 'Eggs', unit: '1 Tray (30)', price: 12000, foodId: 'eggs', pantryId: 'pantry-eggs', status: 'left' },
-  { id: 'shop-groundnuts', name: 'Groundnuts (Pounded)', unit: '500g', price: 3500, foodId: 'groundnuts', pantryId: 'pantry-groundnuts', status: 'left' },
-  { id: 'shop-tomatoes', name: 'Tomatoes & Onions', unit: '1 Heap', price: 1500, foodId: 'tomatoes', pantryId: 'pantry-veggies', status: 'left' },
-  { id: 'shop-rice', name: 'Rice', unit: '1 kg', price: 3800, status: 'left' },
-  { id: 'shop-avocado', name: 'Avocado', unit: '1 piece', price: 1000, status: 'left' },
-]
+const initialShoppingItems: ShoppingItem[] = []
+
+function fromServerShoppingItem(item: ShoppingListItemData): ShoppingItem {
+  return {
+    id: item.client_id,
+    clientId: item.client_id,
+    name: item.item_name,
+    quantity: item.quantity,
+    unit: item.unit,
+    price: item.estimated_price,
+    status: item.is_bought ? 'bought' : 'left',
+    syncStatus: 'synced',
+  }
+}
+
+function toSyncItem(item: ShoppingItem): ShoppingListSyncItem {
+  return {
+    client_id: item.clientId,
+    item_name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    estimated_price: item.price,
+    is_bought: item.status === 'bought',
+  }
+}
+
+function getShoppingStorageKey(userId: number) {
+  return `campus_bite_shopping_${userId}`
+}
+
+function readLocalShoppingItems(userId: number): ShoppingItem[] {
+  try {
+    const stored = window.localStorage.getItem(getShoppingStorageKey(userId))
+    if (!stored) return []
+    const items = JSON.parse(stored) as ShoppingItem[]
+    return Array.isArray(items) ? items.filter((item) => item && typeof item.clientId === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 function findPantryIdForShoppingItem(item: ShoppingItem) {
   if (item.pantryId) return item.pantryId
@@ -179,12 +235,17 @@ function MarketFoodCard({
   onSave: (event: React.FormEvent<HTMLFormElement>) => void
 }) {
   const FoodIcon = food.icon
+  const [imageFailed, setImageFailed] = useState(false)
   const foodAmount = `${food.quantity} ${food.unit}`
   const priceLabel = `Edit price for ${food.name}, ${foodAmount}`
 
   return (
     <article className="market-food-card">
-      <div className="market-food-icon"><FoodIcon size={20} strokeWidth={1.8} /></div>
+      <div className="market-food-icon">
+        {food.imageUrl && !imageFailed ? (
+          <img src={food.imageUrl} alt="" onError={() => setImageFailed(true)} />
+        ) : <FoodIcon size={20} strokeWidth={1.8} />}
+      </div>
       <div className="market-food-copy">
         <h3>{food.name}<span> • {foodAmount}</span></h3>
         <p>{food.category} <span aria-hidden="true">·</span> local price</p>
@@ -261,7 +322,7 @@ function MarketPrices({
 
   return (
     <section className="market-panel market-prices-panel" role="tabpanel" aria-label="Market Prices">
-      <div className="market-view-heading">
+      <div className="market-view-heading market-prices-banner">
         <div>
           <p className="market-eyebrow">SMARTER MARKET RUNS</p>
           <h2>Market prices</h2>
@@ -295,7 +356,13 @@ function MarketPrices({
       {loadError && <p className="profile-identity-note" role="alert">{loadError}</p>}
       {updateError && <p className="profile-identity-note" role="alert">{updateError}</p>}
       <div className="market-food-list" role="region" aria-label="Market price list" tabIndex={0} aria-live="polite">
-        {isLoading ? <p className="market-section-hint" role="status">Loading market prices…</p> : loadError ? (
+        {isLoading ? Array.from({ length: 6 }, (_, index) => (
+          <article className="market-food-skeleton" key={`market-skeleton-${index}`} aria-hidden="true">
+            <span className="skeleton-thumbnail" />
+            <span className="skeleton-copy"><i /><i /></span>
+            <span className="skeleton-price" />
+          </article>
+        )) : loadError ? (
           <div className="market-empty"><p>Market prices could not be loaded.</p></div>
         ) : foods.length ? foods.map((food) => (
           <MarketFoodCard
@@ -395,10 +462,14 @@ function ShoppingList({
   foods,
   items,
   onToggleStatus,
+  onRemove,
+  syncError,
 }: {
   foods: MarketFood[]
   items: ShoppingItem[]
   onToggleStatus: (id: string) => void
+  onRemove: (id: string) => void
+  syncError: string
 }) {
   const leftCount = items.filter((item) => item.status === 'left').length
 
@@ -412,6 +483,7 @@ function ShoppingList({
         <span className="market-count">{leftCount} left</span>
       </div>
       <p className="market-section-hint">Mark items bought as you shop; they&apos;ll move straight to My Kitchen.</p>
+      {syncError && <p className="profile-identity-note" role="status">Offline changes will sync when your connection returns.</p>}
       {items.length === 0 ? (
         <div className="market-empty"><ShoppingBasket size={22} /><p>Your list is clear. Add something you need.</p></div>
       ) : (
@@ -420,7 +492,7 @@ function ShoppingList({
             const price = getShoppingItemPrice(item, foods)
             return (
               <article className={`shopping-item${item.status === 'bought' ? ' bought' : ''}`} key={item.id}>
-                <span className="shopping-item-copy"><strong>{item.name}</strong><span>{item.unit}</span></span>
+                <span className="shopping-item-copy"><strong>{item.name}</strong><span>{item.quantity} {item.unit}</span></span>
                 <span className="shopping-item-price">{price > 0 ? formatUGX(price) : 'No estimate'}</span>
                 <button
                   className={`shopping-status${item.status === 'bought' ? ' bought' : ''}`}
@@ -431,6 +503,9 @@ function ShoppingList({
                 >
                   {item.status === 'bought' && <Check size={13} aria-hidden="true" />}
                   {item.status === 'bought' ? 'Bought' : 'Check off'}
+                </button>
+                <button className="shopping-remove" type="button" aria-label={`Remove ${item.name}`} onClick={() => onRemove(item.id)}>
+                  <Trash2 size={15} aria-hidden="true" />
                 </button>
               </article>
             )
@@ -517,28 +592,7 @@ function AddFoodDialog({
             <label className="market-field"><span>Quantity</span><input required type="number" min="1" step="1" inputMode="numeric" value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="1" /></label>
             <label className="market-field"><span>Unit</span>
               <select required value={unit} onChange={(event) => setUnit(event.target.value as MarketUnit)}>
-                <option value="kg">kg</option>
-                <option value="g">g</option>
-                <option value="tonne">tonne</option>
-                <option value="L">L</option>
-                <option value="ml">ml</option>
-                <option value="jerrycan_20l">20L jerrycan</option>
-                <option value="jerrycan_5l">5L jerrycan</option>
-                <option value="pack">pack</option>
-                <option value="piece">piece</option>
-                <option value="dozen">dozen</option>
-                <option value="tray">tray</option>
-                <option value="crate">crate</option>
-                <option value="box">box</option>
-                <option value="bunch">bunch</option>
-                <option value="cluster">cluster</option>
-                <option value="sack">sack</option>
-                <option value="basin">basin</option>
-                <option value="tin">tin</option>
-                <option value="heap">heap</option>
-                <option value="cup">cup</option>
-                <option value="bottle">bottle</option>
-                <option value="roll">roll</option>
+                {marketUnits.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
           </div>
@@ -570,19 +624,25 @@ function AddShoppingItemDialog({
   onAdd: (item: ShoppingItem) => void
 }) {
   const [name, setName] = useState('')
-  const [unit, setUnit] = useState('')
+  const [quantity, setQuantity] = useState('1')
+  const [unit, setUnit] = useState<MarketUnit>('kg')
   const [price, setPrice] = useState('')
 
   function submitItem(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const numericQuantity = Number(quantity)
     const numericPrice = price.trim() ? Number(price) : 0
-    if (!name.trim() || !unit.trim() || !Number.isSafeInteger(numericPrice) || numericPrice < 0) return
+    if (!name.trim() || !Number.isSafeInteger(numericQuantity) || numericQuantity < 1 || !Number.isSafeInteger(numericPrice) || numericPrice < 0) return
+    const clientId = crypto.randomUUID()
     onAdd({
-      id: `shopping-${crypto.randomUUID()}`,
+      id: clientId,
+      clientId,
       name: name.trim(),
-      unit: unit.trim(),
+      quantity: numericQuantity,
+      unit,
       price: numericPrice,
       status: 'left',
+      syncStatus: 'pending',
     })
   }
 
@@ -606,7 +666,14 @@ function AddShoppingItemDialog({
           if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault()
         }}>
           <label className="market-field"><span>Item name</span><input autoFocus required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Milk" /></label>
-          <label className="market-field"><span>Amount or unit</span><input required maxLength={30} value={unit} onChange={(event) => setUnit(event.target.value)} placeholder="e.g. 1 litre" /></label>
+          <div className="market-form-row">
+            <label className="market-field"><span>Quantity</span><input required type="number" min="1" step="1" inputMode="numeric" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
+            <label className="market-field"><span>Unit</span>
+              <select required value={unit} onChange={(event) => setUnit(event.target.value as MarketUnit)}>
+                {marketUnits.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+          </div>
           <label className="market-field"><span>Estimated price (UGX, optional)</span><input type="number" min="0" step="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="e.g. 4,000" /></label>
           <button className="food-modal-submit" type="submit"><Plus size={17} /> Add to shopping list</button>
         </form>
@@ -625,9 +692,96 @@ export function KitchenMarketView() {
   const [marketError, setMarketError] = useState('')
   const [marketRefreshKey, setMarketRefreshKey] = useState(0)
   const [shoppingItems, setShoppingItems] = useState(initialShoppingItems)
+  const [shoppingUserId, setShoppingUserId] = useState<number | null>(null)
+  const [shoppingReady, setShoppingReady] = useState(false)
+  const [syncError, setSyncError] = useState('')
+  const hasLoadedShoppingRef = useRef(false)
   const [pantryStatuses, setPantryStatuses] = useState(initialPantryStatus)
   const [foodDialogOpen, setFoodDialogOpen] = useState(false)
   const [shoppingDialogOpen, setShoppingDialogOpen] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    getProfile()
+      .then((profile) => {
+        if (!active) return
+        setShoppingItems(readLocalShoppingItems(profile.user_id))
+          setShoppingUserId(profile.user_id)
+        setShoppingReady(true)
+      })
+      .catch(() => {
+        if (active) setShoppingReady(true)
+      })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!shoppingReady || shoppingUserId === null) return
+    const storageKey = getShoppingStorageKey(shoppingUserId)
+    window.localStorage.setItem(storageKey, JSON.stringify(shoppingItems))
+    const pendingItems = shoppingItems.filter((item) => item.syncStatus !== 'synced')
+    const shouldSync = pendingItems.length > 0 || !hasLoadedShoppingRef.current
+    if (!shouldSync) return
+
+    let active = true
+    const syncNow = async () => {
+      if (!navigator.onLine) return
+      try {
+        const payload = pendingItems.map((item) => item.syncStatus === 'deleted'
+          ? { client_id: item.clientId, is_deleted: true as const }
+          : toSyncItem(item))
+        const serverItems = (await syncShoppingList(payload)).map(fromServerShoppingItem)
+        if (!active) return
+        hasLoadedShoppingRef.current = true
+        setSyncError('')
+        setShoppingItems((current) => {
+          const currentById = new Map(current.map((item) => [item.clientId, item]))
+          const pendingById = new Map(pendingItems.map((item) => [item.clientId, item]))
+          const extraLocalItems: ShoppingItem[] = []
+          const reconciled = serverItems.map((serverItem) => {
+            const currentItem = currentById.get(serverItem.clientId)
+            const sentItem = pendingById.get(serverItem.clientId)
+            if (currentItem?.syncStatus === 'deleted' && currentItem !== sentItem) {
+              extraLocalItems.push(currentItem)
+              return null
+            }
+            if (currentItem?.syncStatus === 'pending' && (
+              currentItem !== sentItem ||
+              currentItem.name !== serverItem.name ||
+              currentItem.quantity !== serverItem.quantity ||
+              currentItem.unit !== serverItem.unit ||
+              currentItem.price !== serverItem.price ||
+              currentItem.status !== serverItem.status
+            )) {
+              extraLocalItems.push(currentItem)
+              return null
+            }
+            return serverItem
+          }).filter((item): item is ShoppingItem => item !== null)
+
+          for (const currentItem of current) {
+            const sentItem = pendingById.get(currentItem.clientId)
+            if (currentItem.syncStatus === 'deleted' && currentItem !== sentItem) extraLocalItems.push(currentItem)
+            if (currentItem.syncStatus === 'pending' && !serverItems.some((item) => item.clientId === currentItem.clientId)) {
+              extraLocalItems.push(currentItem)
+            }
+          }
+          const reconciledIds = new Set(reconciled.map((item) => item.clientId))
+          return [...extraLocalItems.filter((item) => !reconciledIds.has(item.clientId)), ...reconciled]
+        })
+      } catch {
+        if (active) setSyncError('pending')
+      }
+    }
+
+    const timer = window.setTimeout(syncNow, pendingItems.length ? 450 : 0)
+    window.addEventListener('online', syncNow)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      window.removeEventListener('online', syncNow)
+    }
+  }, [shoppingItems, shoppingReady, shoppingUserId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300)
@@ -662,7 +816,7 @@ export function KitchenMarketView() {
     const pantryKey = pantryId ?? `shopping-${item.id}`
 
     setShoppingItems((current) => current.map((shoppingItem) => (
-      shoppingItem.id === id ? { ...shoppingItem, status: nextStatus } : shoppingItem
+      shoppingItem.id === id ? { ...shoppingItem, status: nextStatus, syncStatus: 'pending' } : shoppingItem
     )))
     setPantryStatuses((current) => {
       if (nextStatus === 'bought') return { ...current, [pantryKey]: 'Plenty' }
@@ -696,6 +850,12 @@ export function KitchenMarketView() {
     setShoppingDialogOpen(false)
   }
 
+  function removeShoppingItem(id: string) {
+    setShoppingItems((current) => current.map((item) => (
+      item.id === id ? { ...item, syncStatus: 'deleted' } : item
+    )))
+  }
+
   return (
     <>
       <KitchenMarketHeader />
@@ -722,8 +882,10 @@ export function KitchenMarketView() {
         {activeSection === 'Shopping List' && (
           <ShoppingList
             foods={foods}
-            items={shoppingItems}
+            items={shoppingItems.filter((item) => item.syncStatus !== 'deleted')}
             onToggleStatus={toggleShoppingStatus}
+            onRemove={removeShoppingItem}
+            syncError={syncError}
           />
         )}
       </main>

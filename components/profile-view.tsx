@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Camera, Check, ChevronRight, CircleHelp, LoaderCircle, LogOut, Plus, ShieldCheck, UserRound, X } from 'lucide-react'
-import { getApiErrorMessage, getProfile, patchProfile, type ProfileData } from '@/lib/django-api'
+import { getApiErrorMessage, logout, patchProfile, type ProfileData } from '@/lib/django-api'
 
 type Goal = 'remain-fit' | 'gain-weight'
 type TagTone = 'allergy' | 'favorite'
@@ -13,15 +13,18 @@ type TagGroupProps = {
   title: string
   tone: TagTone
   initialTags: string[]
+  onChange: (tags: string[]) => Promise<void>
 }
 
-function TagGroup({ id, title, tone, initialTags }: TagGroupProps) {
+function TagGroup({ id, title, tone, initialTags, onChange }: TagGroupProps) {
   const [tags, setTags] = useState(initialTags)
   const [isAdding, setIsAdding] = useState(false)
   const [draft, setDraft] = useState('')
   const [announcement, setAnnouncement] = useState('')
 
-  function addTag(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => setTags(initialTags), [initialTags])
+
+  async function addTag(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextTag = draft.trim()
 
@@ -35,15 +38,29 @@ function TagGroup({ id, title, tone, initialTags }: TagGroupProps) {
       return
     }
 
-    setTags((current) => [...current, nextTag])
+    const nextTags = [...tags, nextTag]
+    setTags(nextTags)
     setDraft('')
     setIsAdding(false)
     setAnnouncement(`${nextTag} added to ${title}.`)
+    try {
+      await onChange(nextTags)
+    } catch {
+      setTags(initialTags)
+      setAnnouncement(`Could not save ${nextTag}.`)
+    }
   }
 
-  function removeTag(tagToRemove: string) {
-    setTags((current) => current.filter((tag) => tag !== tagToRemove))
+  async function removeTag(tagToRemove: string) {
+    const nextTags = tags.filter((tag) => tag !== tagToRemove)
+    setTags(nextTags)
     setAnnouncement(`${tagToRemove} removed from ${title}.`)
+    try {
+      await onChange(nextTags)
+    } catch {
+      setTags(initialTags)
+      setAnnouncement(`Could not remove ${tagToRemove}.`)
+    }
   }
 
   function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -112,34 +129,30 @@ function TagGroup({ id, title, tone, initialTags }: TagGroupProps) {
   )
 }
 
-function ProfileIdentityCard() {
+function ProfileIdentityCard({ profile, onProfileUpdated }: {
+  profile: ProfileData | null
+  onProfileUpdated: (profile: ProfileData) => void
+}) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [photoMessage, setPhotoMessage] = useState('')
   const [requestError, setRequestError] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!profile)
   const [isSaving, setIsSaving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 
   useEffect(() => {
-    let active = true
-    getProfile()
-      .then((profile) => {
-        if (!active) return
-        setName(profile.full_name)
-        setEmail(profile.email)
-        setAvatarUrl(profile.avatar_url)
-      })
-      .catch((error: unknown) => {
-        if (active) setRequestError(getApiErrorMessage(error, 'Could not load your profile.'))
-      })
-      .finally(() => {
-        if (active) setIsLoading(false)
-      })
-    return () => { active = false }
-  }, [])
+    if (profile) {
+      setName(profile.full_name)
+      setEmail(profile.email)
+      setAvatarUrl(profile.avatar_url)
+      setIsLoading(false)
+    }
+  }, [profile])
 
   async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -165,6 +178,7 @@ function ProfileIdentityCard() {
     setRequestError('')
     try {
       const profile = await patchProfile(formData)
+      onProfileUpdated(profile)
       setAvatarUrl(profile.avatar_url)
       setPhotoMessage('Profile photo updated.')
     } catch (error) {
@@ -181,6 +195,7 @@ function ProfileIdentityCard() {
     setRequestError('')
     try {
       const profile: ProfileData = await patchProfile({ full_name: name })
+      onProfileUpdated(profile)
       setName(profile.full_name)
       setEmail(profile.email)
       setAvatarUrl(profile.avatar_url)
@@ -189,6 +204,18 @@ function ProfileIdentityCard() {
       setRequestError(getApiErrorMessage(error, 'Could not save your profile details.'))
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  async function handleSignOut() {
+    setIsSigningOut(true)
+    setRequestError('')
+    try {
+      await logout()
+      window.location.assign('/login')
+    } catch (error) {
+      setRequestError(getApiErrorMessage(error, 'Could not sign out.'))
+      setIsSigningOut(false)
     }
   }
 
@@ -208,11 +235,9 @@ function ProfileIdentityCard() {
                   {initials || <UserRound size={24} strokeWidth={1.7} />}
                 </span>
               )}
-              <span className="profile-photo-change" aria-hidden="true">
-                {isSaving ? <LoaderCircle size={12} className="animate-spin" /> : <Camera size={12} />}
-              </span>
             </label>
             <input
+              ref={photoInputRef}
               id="profile-photo"
               className="profile-photo-input"
               type="file"
@@ -222,6 +247,15 @@ function ProfileIdentityCard() {
               onChange={handlePhotoChange}
               disabled={isSaving}
             />
+            <button
+              className="profile-photo-camera"
+              type="button"
+              aria-label="Change profile photo"
+              onClick={() => photoInputRef.current?.click()}
+              disabled={isSaving}
+            >
+              {isSaving ? <LoaderCircle size={13} className="animate-spin" /> : <Camera size={13} />}
+            </button>
           </div>
           <div className="profile-identity-copy">
             <h2 id="profile-identity-title" className="profile-card-title">{name.trim() || (isLoading ? 'Loading profile…' : 'Your profile')}</h2>
@@ -293,12 +327,12 @@ function ProfileIdentityCard() {
             <ChevronRight className="profile-setting-chevron" size={17} aria-hidden="true" />
           </Link>
           <div className="profile-auth-actions" aria-label="Authentication options">
-            <button className="profile-signout-button" type="button" disabled aria-describedby="profile-auth-note">
+            <button className="profile-signout-button" type="button" disabled={!profile || isSigningOut} onClick={handleSignOut} aria-describedby="profile-auth-note">
               <LogOut size={15} aria-hidden="true" />
-              <span>Sign Out</span>
+              <span>{isSigningOut ? 'Signing out…' : 'Sign Out'}</span>
             </button>
             <p id="profile-auth-note" className="profile-auth-note">
-              Sign out will be available once your account session is connected.
+              {profile ? 'Sign out of this device.' : 'Connect an account to enable sign out.'}
             </p>
           </div>
         </div>
@@ -308,15 +342,53 @@ function ProfileIdentityCard() {
 }
 
 export function ProfileView({
+  profile,
+  onProfileUpdated,
+  onProfilePatch,
   budgetAmount,
   onBudgetAmountChange,
+  onBudgetAmountSave,
   budgetPeriod,
+  onBudgetPeriodChange,
 }: {
+  profile: ProfileData | null
+  onProfileUpdated: (profile: ProfileData) => void
+  onProfilePatch: (patch: Partial<Pick<ProfileData, 'diet_goal' | 'budget_period' | 'allergies' | 'favorite_foods'>>) => Promise<void>
   budgetAmount: string
   onBudgetAmountChange: (amount: string) => void
+  onBudgetAmountSave: (amount: string) => Promise<void>
   budgetPeriod: 'daily' | 'weekly' | 'monthly'
+  onBudgetPeriodChange: (period: 'daily' | 'weekly' | 'monthly') => void
 }) {
-  const [goal, setGoal] = useState<Goal>('gain-weight')
+  const goal: Goal = profile?.diet_goal === 'gain_weight' ? 'gain-weight' : 'remain-fit'
+  const [preferenceError, setPreferenceError] = useState('')
+
+  async function updateGoal(nextGoal: Goal) {
+    setPreferenceError('')
+    try {
+      await onProfilePatch({ diet_goal: nextGoal === 'remain-fit' ? 'remain_fit' : 'gain_weight' })
+    } catch (error) {
+      setPreferenceError(getApiErrorMessage(error, 'Could not save this preference.'))
+    }
+  }
+
+  async function updateBudgetPeriod(period: 'daily' | 'weekly' | 'monthly') {
+    setPreferenceError('')
+    try {
+      await onProfilePatch({ budget_period: period })
+    } catch (error) {
+      setPreferenceError(getApiErrorMessage(error, 'Could not save this budget period.'))
+    }
+  }
+
+  async function saveProfileBudget(amount: string) {
+    setPreferenceError('')
+    try {
+      await onBudgetAmountSave(amount)
+    } catch (error) {
+      setPreferenceError(getApiErrorMessage(error, 'Could not save this budget.'))
+    }
+  }
 
   return (
     <div className="profile-view">
@@ -326,7 +398,7 @@ export function ProfileView({
 
       <main className="screen-content profile-screen" aria-label="Profile and food preferences">
         <div className="profile-card-stack">
-          <ProfileIdentityCard />
+          <ProfileIdentityCard profile={profile} onProfileUpdated={onProfileUpdated} />
 
           <section className="profile-section profile-preferences-section" aria-labelledby="profile-preferences-title">
             <h2 id="profile-preferences-title" className="profile-section-title">Preferences</h2>
@@ -340,7 +412,7 @@ export function ProfileView({
                       name="diet-goal"
                       value="remain-fit"
                       checked={goal === 'remain-fit'}
-                      onChange={() => setGoal('remain-fit')}
+                      onChange={() => updateGoal('remain-fit')}
                     />
                     <span className="profile-goal-check" aria-hidden="true">
                       {goal === 'remain-fit' && <Check size={13} strokeWidth={3} />}
@@ -353,7 +425,7 @@ export function ProfileView({
                       name="diet-goal"
                       value="gain-weight"
                       checked={goal === 'gain-weight'}
-                      onChange={() => setGoal('gain-weight')}
+                      onChange={() => updateGoal('gain-weight')}
                     />
                     <span className="profile-goal-check" aria-hidden="true">
                       {goal === 'gain-weight' && <Check size={13} strokeWidth={3} />}
@@ -364,9 +436,22 @@ export function ProfileView({
               </fieldset>
 
               <section className="profile-card profile-budget-card" aria-labelledby="profile-budget-title">
-                <label id="profile-budget-title" className="profile-card-title" htmlFor="profile-budget-amount">
-                  {`${budgetPeriod[0].toUpperCase()}${budgetPeriod.slice(1)} Food Budget`}
-                </label>
+                <div className="profile-budget-heading">
+                  <label id="profile-budget-title" className="profile-card-title" htmlFor="profile-budget-amount">
+                    {`${budgetPeriod[0].toUpperCase()}${budgetPeriod.slice(1)} Food Budget`}
+                  </label>
+                  <label className="sr-only" htmlFor="profile-budget-period">Budget period</label>
+                  <select
+                    id="profile-budget-period"
+                    className="profile-budget-period-select"
+                    value={budgetPeriod}
+                    onChange={(event) => updateBudgetPeriod(event.target.value as 'daily' | 'weekly' | 'monthly')}
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
                 <div className="profile-budget-input-wrap">
                   <input
                     id="profile-budget-amount"
@@ -376,25 +461,33 @@ export function ProfileView({
                     pattern="[0-9]*"
                     value={budgetAmount}
                     onChange={(event) => onBudgetAmountChange(event.target.value.replace(/\D/g, ''))}
-                    onBlur={() => onBudgetAmountChange(budgetAmount ? (Number(budgetAmount.replace(/\D/g, '')) || 0).toLocaleString('en-US') : '')}
+                    onBlur={() => {
+                      const amount = budgetAmount.replace(/\D/g, '')
+                      onBudgetAmountChange(amount ? (Number(amount) || 0).toLocaleString('en-US') : '')
+                      if (amount) void saveProfileBudget(amount)
+                    }}
                     aria-describedby="profile-budget-currency"
                   />
                   <span id="profile-budget-currency">UGX</span>
                 </div>
               </section>
 
+              {preferenceError && <p className="profile-identity-note" role="alert">{preferenceError}</p>}
+
               <TagGroup
                 id="allergies"
                 title="Allergies & Exclusions"
                 tone="allergy"
-                initialTags={['Shellfish', 'Lactose', 'Peanuts']}
+                initialTags={profile?.allergies ?? []}
+                onChange={(allergies) => onProfilePatch({ allergies })}
               />
 
               <TagGroup
                 id="favorites"
                 title="Favorite Foods"
                 tone="favorite"
-                initialTags={['Eggs', 'Beans', 'Posho', 'Avocado', 'Groundnuts']}
+                initialTags={profile?.favorite_foods ?? []}
+                onChange={(favorite_foods) => onProfilePatch({ favorite_foods })}
               />
             </div>
           </section>

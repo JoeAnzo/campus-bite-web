@@ -16,13 +16,39 @@ export const djangoApi = axios.create({
 
 export type ProfileData = {
     id: number
+        user_id: number
     username: string
     full_name: string
     email: string
     avatar_url: string | null
+    diet_goal: 'remain_fit' | 'gain_weight'
+    budget_period: 'daily' | 'weekly' | 'monthly'
+    budget_price: number
+    daily_budget: number
+    currency: string
+    allergies: string[]
+    favorite_foods: string[]
     has_password: boolean
     auth_provider: string
 }
+
+export type ShoppingListItemData = {
+    id: string
+    client_id: string
+    item_name: string
+    quantity: number
+    unit: string
+    estimated_price: number
+    currency: string
+    is_bought: boolean
+    created_at: string
+    updated_at: string
+}
+
+export type ShoppingListSyncItem = Pick<
+    ShoppingListItemData,
+    'client_id' | 'item_name' | 'quantity' | 'unit' | 'estimated_price' | 'is_bought'
+> | { client_id: string; is_deleted: true }
 
 export type MarketPriceData = {
     id: string
@@ -55,8 +81,26 @@ export async function getProfile() {
     return response.data
 }
 
-export async function patchProfile(data: FormData | Pick<ProfileData, 'full_name'>) {
+export async function patchProfile(data: FormData | Partial<Pick<
+    ProfileData,
+    'full_name' | 'diet_goal' | 'budget_period' | 'budget_price' | 'currency' | 'allergies' | 'favorite_foods'
+>>) {
     const response = await djangoApi.patch<ProfileData>('/profile/', data)
+    return response.data
+}
+
+export async function logout() {
+    const response = await fetch('/api/auth/logout', { method: 'POST' })
+    if (!response.ok) throw new Error('Could not sign out.')
+}
+
+export async function getShoppingList() {
+    const response = await djangoApi.get<ShoppingListItemData[]>('/shopping-list/')
+    return response.data
+}
+
+export async function syncShoppingList(items: ShoppingListSyncItem[]) {
+    const response = await djangoApi.post<ShoppingListItemData[]>('/shopping-list/sync/', { items })
     return response.data
 }
 

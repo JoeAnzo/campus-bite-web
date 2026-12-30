@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BrandMark } from './brand-mark'
 import { DietAnalysisView } from './diet-analysis-view'
 import { HomeSlides } from './home-slides'
 import { KitchenMarketView } from './market-view'
 import { ProfileView } from './profile-view'
+import { getProfile, getApiErrorMessage, patchProfile, type ProfileData } from '@/lib/django-api'
 import {
   CalendarDays,
   HeartPulse,
@@ -224,11 +225,13 @@ type BudgetPeriod = 'daily' | 'weekly' | 'monthly'
 function BudgetCard({
   amount,
   onAmountChange,
+  onAmountSave,
   period,
   onPeriodChange,
 }: {
   amount: string
   onAmountChange: (amount: string) => void
+  onAmountSave: (amount: string) => Promise<void>
   period: BudgetPeriod
   onPeriodChange: (period: BudgetPeriod) => void
 }) {
@@ -265,7 +268,11 @@ function BudgetCard({
           pattern="[0-9]*"
           value={amount}
           onChange={(event) => onAmountChange(event.target.value.replace(/\D/g, ''))}
-          onBlur={() => onAmountChange(amount ? (Number(amount.replace(/\D/g, '')) || 0).toLocaleString('en-US') : '')}
+          onBlur={() => {
+            const numericAmount = amount.replace(/\D/g, '')
+            onAmountChange(numericAmount ? (Number(numericAmount) || 0).toLocaleString('en-US') : '')
+            if (numericAmount) void onAmountSave(numericAmount)
+          }}
         />
         <span>UGX</span>
       </div>
@@ -340,7 +347,63 @@ export function HostelBiteApp() {
   const [mealPlanChoice, setMealPlanChoice] = useState<MealPlanChoice>('all')
   const [budgetAmount, setBudgetAmount] = useState('35,000')
   const [budgetPeriod, setBudgetPeriod] = useState<BudgetPeriod>('weekly')
+  const [profile, setProfile] = useState<ProfileData | null>(null)
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getProfile()
+      .then((loadedProfile) => {
+        if (!active) return
+        setProfile(loadedProfile)
+        setBudgetAmount(loadedProfile.budget_price.toLocaleString('en-US'))
+        setBudgetPeriod(loadedProfile.budget_period)
+      })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
+
+  async function saveProfilePatch(patch: Partial<Pick<
+    ProfileData,
+    'diet_goal' | 'budget_period' | 'budget_price' | 'allergies' | 'favorite_foods'
+  >>) {
+    const previousProfile = profile
+    if (!previousProfile) throw new Error('Your profile is still loading.')
+    setProfile({ ...previousProfile, ...patch })
+    try {
+      const savedProfile = await patchProfile(patch)
+      setProfile(savedProfile)
+      setBudgetAmount(savedProfile.budget_price.toLocaleString('en-US'))
+      setBudgetPeriod(savedProfile.budget_period)
+    } catch (error) {
+      setProfile(previousProfile)
+      throw new Error(getApiErrorMessage(error, 'Could not save your profile preferences.'))
+    }
+  }
+
+  async function saveBudgetAmount(amount: string) {
+    const numericAmount = Number(amount.replace(/\D/g, ''))
+    if (!Number.isSafeInteger(numericAmount) || numericAmount < 0) return
+    try {
+      await saveProfilePatch({ budget_price: numericAmount })
+    } catch (error) {
+      setNotice(getApiErrorMessage(error, 'Could not save the budget.'))
+    }
+  }
+
+  async function saveBudgetPeriod(period: BudgetPeriod) {
+    try {
+      await saveProfilePatch({ budget_period: period })
+    } catch (error) {
+      setNotice(getApiErrorMessage(error, 'Could not save the budget period.'))
+    }
+  }
+
+  function applyProfileUpdate(updatedProfile: ProfileData) {
+    setProfile(updatedProfile)
+    setBudgetAmount(updatedProfile.budget_price.toLocaleString('en-US'))
+    setBudgetPeriod(updatedProfile.budget_period)
+  }
 
   const selectedMealPlan = mealPlanOptions.find((option) => option.value === mealPlanChoice) ?? mealPlanOptions[mealPlanOptions.length - 1]
   const currentMeals = useMemo(
@@ -369,12 +432,20 @@ export function HostelBiteApp() {
           inert={activeTab !== 'Profile'}
         >
           <ProfileView
+            profile={profile}
+            onProfileUpdated={applyProfileUpdate}
+            onProfilePatch={saveProfilePatch}
             budgetAmount={budgetAmount}
             onBudgetAmountChange={setBudgetAmount}
+            onBudgetAmountSave={saveBudgetAmount}
             budgetPeriod={budgetPeriod}
+            onBudgetPeriodChange={(period) => { void saveBudgetPeriod(period) }}
           />
         </div>
-        {activeTab === 'Market' ? <KitchenMarketView /> : activeTab === 'Analysis' ? <DietAnalysisView /> : activeTab === 'Profile' ? null : (
+        <div className="market-underlay" hidden={activeTab !== 'Market'}>
+          <KitchenMarketView />
+        </div>
+        {activeTab === 'Analysis' ? <DietAnalysisView /> : activeTab === 'Profile' ? null : activeTab === 'Market' ? null : (
           <>
             <Header selectedDate={selectedDate} onDateChange={setSelectedDate} />
             <main className="screen-content plan-screen">
@@ -388,8 +459,9 @@ export function HostelBiteApp() {
               <BudgetCard
                 amount={budgetAmount}
                 onAmountChange={setBudgetAmount}
+                onAmountSave={saveBudgetAmount}
                 period={budgetPeriod}
-                onPeriodChange={setBudgetPeriod}
+                onPeriodChange={(period) => { void saveBudgetPeriod(period) }}
               />
               <HomeSlides />
               <section className="meals-section" aria-label={mealsHeading}>
