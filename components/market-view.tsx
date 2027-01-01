@@ -706,7 +706,7 @@ export function KitchenMarketView() {
       .then((profile) => {
         if (!active) return
         setShoppingItems(readLocalShoppingItems(profile.user_id))
-          setShoppingUserId(profile.user_id)
+        setShoppingUserId(profile.user_id)
         setShoppingReady(true)
       })
       .catch(() => {
