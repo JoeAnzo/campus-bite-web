@@ -586,6 +586,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .market-prices-panel > .market-search,
 .market-prices-panel > .market-filters { flex: 0 0 auto; }
 .market-view-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 2px 1px 10px; }
+.tab-header-banner { position: relative; min-height: 110px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 17px; overflow: hidden; border-radius: 16px; background-position: center; background-size: cover; }
+.tab-header-eyebrow { margin: 0 0 3px; color: #FFFFFF; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.tab-header-banner h2 { margin: 0; color: #FFFFFF; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.15; }
+.tab-header-status { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; background: rgb(255 255 255 / 90%); color: #1D4533; font-size: 10px; font-weight: 600; }
 .market-prices-banner { position: relative; min-height: 110px; align-items: flex-end; margin: 0 0 10px; padding: 17px; overflow: hidden; border-radius: 16px; background: linear-gradient(90deg, rgb(20 49 36 / 83%), rgb(20 49 36 / 30%)), url('/local-market-background.png') center 48% / cover; }
 .market-prices-banner .market-eyebrow,
 .market-prices-banner h2 { color: #fff; }
@@ -639,16 +643,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   border-radius: 18px;
   background-color: #F0F4E9;
 }
+.food-thumbnail { display: grid; width: 44px; height: 44px; flex: 0 0 44px; overflow: hidden; place-items: center; border-radius: 12px; background: #F7F1E0; color: #1D4533; }
+.food-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .market-food-card {
   display: grid;
   min-height: 67px;
-  grid-template-columns: 37px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 9px 9px 9px 10px;
   border: 1px solid #E6DFC5;
   border-radius: 16px;
-  background: rgb(255 255 255 / 88%);
+  background: #FFFFFF;
   box-shadow: 0 2px 8px rgb(29 69 51 / 7%);
   backdrop-filter: blur(4px);
 }
@@ -732,17 +738,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 8px;
+  border: 1px solid #E6DFC5;
   border-radius: 18px;
-  background-color: #EAF1E4;
-  background-image: linear-gradient(rgb(240 244 233 / 34%), rgb(240 244 233 / 34%)), url("/hostel-kitchen-background.png");
-  background-position: center bottom;
-  background-size: cover;
+  background: #FAF9F6;
 }
 .pantry-list:focus-visible { outline: 3px solid #5E8C61; outline-offset: 2px; }
-.pantry-card { padding: 11px; border: 1px solid #E6DFC5; border-radius: 16px; background: rgb(255 255 255 / 50%); box-shadow: 0 2px 8px rgb(29 69 51 / 7%); backdrop-filter: blur(1px); }
-.pantry-card:first-child { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 0 9px; }
-.pantry-card:not(:first-child) { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 0 9px; }
-.pantry-item-icon { display: grid; width: 34px; height: 34px; grid-row: span 2; place-items: center; border-radius: 11px; background: #EAF1E4; color: #5E8C61; }
+.pantry-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; padding: 11px; border: 1px solid #E6DFC5; border-radius: 16px; background: #FFFFFF; box-shadow: 0 2px 8px rgb(29 69 51 / 7%); }
+.pantry-restock { display: inline-flex; grid-column: 2; min-height: 29px; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; border: 1px solid #E6DFC5; border-radius: 999px; background: #EAF1E4; color: #1D4533; font-size: 10px; font-weight: 600; cursor: pointer; }
 .pantry-copy { min-width: 0; }
 .pantry-copy h3 { overflow: hidden; margin: 0; color: #1D4533; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .pantry-copy p { overflow: hidden; margin: 2px 0 0; color: #526B5C; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
@@ -770,7 +772,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
   overscroll-behavior: contain;
   padding-right: 2px;
 }
-.shopping-item { display: flex; min-height: 62px; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid #E6DFC5; border-radius: 15px; background: #fff; box-shadow: 0 2px 8px rgb(29 69 51 / 3%); }
+.shopping-item { display: flex; min-height: 62px; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid #E6DFC5; border-radius: 15px; background: #FFFFFF; box-shadow: 0 2px 8px rgb(29 69 51 / 3%); }
 .shopping-item.bought { border-color: #E6DFC5; background: #F0F4E9; }
 .shopping-item-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
 .shopping-item-copy strong { overflow: hidden; color: #1D4533; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -796,6 +798,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid #5E8C61; outline-offs
 .food-modal h2 { margin: 0; color: #1D4533; font-size: 23px; font-weight: 700; letter-spacing: -0.5px; }
 .food-modal-description { margin: 5px 0 17px; color: #526B5C; font-size: 12px; line-height: 1.45; }
 .food-modal form { display: grid; gap: 12px; }
+.market-autocomplete { position: relative; }
+.market-autocomplete-results { position: absolute; z-index: 10; top: calc(100% + 4px); right: 0; left: 0; display: grid; max-height: 220px; overflow-y: auto; border: 1px solid #E6DFC5; border-radius: 12px; background: #FFFFFF; box-shadow: 0 12px 30px rgb(29 69 51 / 14%); }
+.market-autocomplete-results button { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px; border: 0; border-bottom: 1px solid #E6DFC5; background: #FFFFFF; text-align: left; cursor: pointer; }
+.market-autocomplete-results button:last-child { border-bottom: 0; }
+.market-autocomplete-results button span { display: flex; min-width: 0; flex-direction: column; }
+.market-autocomplete-results strong { color: #1D4533; font-size: 12px; }
+.market-autocomplete-results small { color: #526B5C; font-size: 10px; }
+.pantry-restock { grid-column: 2; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; border: 1px solid #E6DFC5; border-radius: 999px; background: #EAF1E4; color: #1D4533; font-size: 10px; font-weight: 600; cursor: pointer; }
 .market-field { display: grid; min-width: 0; gap: 6px; color: #526B5C; font-size: 11px; font-weight: 600; }
 .market-field input, .market-field select { width: 100%; height: 40px; min-width: 0; padding: 0 11px; border: 1px solid #E6DFC5; border-radius: 11px; outline: 0; background: #fff; color: #1D4533; font: inherit; font-size: 12px; }
 .market-field input:focus, .market-field select:focus { border-color: #5E8C61; box-shadow: 0 0 0 3px rgb(94 140 97 / 12%); }

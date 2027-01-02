@@ -35,20 +35,24 @@ export type ProfileData = {
 export type ShoppingListItemData = {
     id: string
     client_id: string
+    market_price: string | null
     item_name: string
     quantity: number
     unit: string
     estimated_price: number
     currency: string
     is_bought: boolean
+    display_name: string
+    image_url: string | null
+    category: 'grains' | 'proteins' | 'veggies' | 'other' | 'Other'
     created_at: string
     updated_at: string
 }
 
-export type ShoppingListSyncItem = Pick<
+export type ShoppingListSyncItem = (Pick<
     ShoppingListItemData,
     'client_id' | 'item_name' | 'quantity' | 'unit' | 'estimated_price' | 'is_bought'
-> | { client_id: string; is_deleted: true }
+> & { market_price?: string | null }) | { client_id: string; is_deleted: true }
 
 export type MarketPriceData = {
     id: string
@@ -61,6 +65,31 @@ export type MarketPriceData = {
     currency: string
     is_custom: boolean
     updated_at: string
+}
+
+export type PantryItemData = {
+    id: string
+    market_price: string | null
+    item_name: string
+    display_name: string
+    status: 'plenty' | 'low' | 'out'
+    quantity: string
+    unit: string
+    price: string
+    currency: string
+    image_url: string | null
+    category: 'grains' | 'proteins' | 'veggies' | 'other' | 'Other'
+    updated_at: string
+}
+
+export type PantryItemInput = {
+    market_price?: string | null
+    item_name: string
+    status: PantryItemData['status']
+    quantity: number
+    unit: string
+    price: number
+    currency?: string
 }
 
 export type MarketPriceInput = {
@@ -101,6 +130,35 @@ export async function getShoppingList() {
 
 export async function syncShoppingList(items: ShoppingListSyncItem[]) {
     const response = await djangoApi.post<ShoppingListItemData[]>('/shopping-list/sync/', { items })
+    return response.data
+}
+
+export async function getPantryItems() {
+    const response = await djangoApi.get<PantryItemData[]>('/pantry/')
+    return response.data
+}
+
+export async function createPantryItem(data: PantryItemInput) {
+    const response = await djangoApi.post<PantryItemData>('/pantry/', data)
+    return response.data
+}
+
+export async function patchPantryItem(id: string, data: Partial<PantryItemInput>) {
+    const response = await djangoApi.patch<PantryItemData>(`/pantry/${id}/`, data)
+    return response.data
+}
+
+export async function deletePantryItem(id: string) {
+    await djangoApi.delete(`/pantry/${id}/`)
+}
+
+export async function checkOffShoppingItem(id: string) {
+    const response = await djangoApi.post<{ shopping_item: ShoppingListItemData; pantry_item: PantryItemData }>(`/shopping-list/${id}/check-off/`)
+    return response.data
+}
+
+export async function restockPantryItem(id: string) {
+    const response = await djangoApi.post<ShoppingListItemData>(`/pantry/${id}/restock/`)
     return response.data
 }
 
