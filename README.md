@@ -2,6 +2,16 @@
 
 The frontend is the Campus Bite web application. It contains the meal-planning interface, market and nutrition views, account screens, and the health chat. It communicates with the Django backend for account and application data.
 
+## Introduction
+
+| Meal Plan | Shopping List |
+| --- | --- |
+| ![Campus Bite meal plan](public/readme/meal-plan.jpg) | ![Campus Bite shopping list](public/readme/shopping-list.jpg) |
+
+| Market Prices | My Kitchen |
+| --- | --- |
+| ![Campus Bite market prices](public/readme/market-prices.jpg) | ![Campus Bite my kitchen](public/readme/my-kitchen.jpg) |
+
 ## Technologies
 
 - Next.js 16 with the App Router

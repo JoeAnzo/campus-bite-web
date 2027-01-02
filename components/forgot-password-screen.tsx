@@ -67,7 +67,7 @@ export function ForgotPasswordScreen() {
                 id="reset-password-email"
                 name="email"
                 type="email"
-                placeholder="hello@alignui.com"
+                placeholder="username@gmail.com"
                 autoComplete="email"
                 value={email}
                 aria-invalid={Boolean(error)}
